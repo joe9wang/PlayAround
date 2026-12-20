@@ -552,7 +552,7 @@ function setupTable(){
    camera.dx=C.dx+dx/canvas.clientWidth;camera.dy=C.dy+dy/canvas.clientHeight;
    camera.zoom=C.zoom*m.len/start.len
   }else{
-   camera.yaw=C.yaw+dx*180/canvas.clientWidth;camera.pitch=C.pitch+dy*95/canvas.clientHeight
+   camera.yaw=C.yaw-dx*180/canvas.clientWidth;camera.pitch=C.pitch+dy*95/canvas.clientHeight
   }
   redraw()
  });
