@@ -147,7 +147,7 @@ main>section{min-width:0}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>騎士を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>透過PNG推奨。画像は端末内で処理し、再読み込みで元に戻ります。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.3</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.3.1</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -510,12 +510,14 @@ function paint(allowed){
   prism(ring(a+.32,b+.24,.095,5),0,.1,stone,.8)
  }
  faceHits=[];
+ const hpBars=[];
  function standee(i,j){
   const [a,b]=pos(i),color=j?'#ff7963':'#65efff',base=j?[236,81,55]:[38,185,223];
   const [cx,cy,m]=P(a,b,.15),img=portraits[j];
   glow(a,b,.85,color+'aa');prism(ring(a,b,.47,32),0,.08,[34,38,51]);prism(ring(a,b,.46,32),.08,.14,base);
   plane(ring(a,b,.39,32),.142,j?'#5e272c':'#0e4457',color,1.8);
-  const height=Math.min((1.95-clamp((camera.pitch-62)/28,0,1)*1.02)*m,Math.max(m*.78,cy-4)),width=img?Math.min(height*img.width/img.height,m*1.54):m;
+  const barW=Math.round(clamp(m*1.15,24,68)),barH=m<36?6:8;
+  const height=Math.min((1.95-clamp((camera.pitch-62)/28,0,1)*1.02)*m,Math.max(m*.78,cy-barH-5)),width=img?Math.min(height*img.width/img.height,m*1.54):m;
   const lx=cx-width/2,ty=cy-height*.97;
   if(img){
    g.save();g.shadowColor='#0b1324ab';g.shadowOffsetY=dpr*2;g.shadowBlur=3*dpr;
@@ -523,8 +525,10 @@ function paint(allowed){
    g.imageSmoothingQuality="high";g.drawImage(img,lx,ty,width,height);g.restore();
    faceHits.push({i,lx,ty,width,height})
   }else {g.fillStyle='#fff';g.textAlign='center';g.font='bold '+m*.5+'px sans-serif';g.fillText(j?'敵':'自',cx,cy)}
-  let val=j?s.bhp/150:s.hp/maxHP();
-  g.fillStyle='#0d1722';g.fillRect(cx-m*.4,cy+m*.19,m*.8,5);g.fillStyle=color;g.fillRect(cx-m*.4+1,cy+m*.19+1,(m*.8-2)*val,3)
+  if(cy>0&&ty<H&&lx<W&&lx+width>0){
+   hpBars.push({x:clamp(Math.round(cx-barW/2),2,W-barW-2),y:Math.max(2,Math.floor(ty)-barH-3),
+    w:barW,h:barH,color,value:j?s.bhp/150:s.hp/maxHP()})
+  }
  }
  for(let i of order){
   let [a,b]=pos(i),o=obj(i);
@@ -532,6 +536,17 @@ function paint(allowed){
   if(!o)continue;
   if(o.k==='pillar')pillar(a,b);else if(o.k==='rock')rock(a,b);else if(o.k==='barrel')barrel(a,b);else crate(a,b,o.k==='iron');
   if(o.hp<objects[o.k][2]){let [cx,cy,m]=P(a,b);g.fillStyle='#1d2730';g.fillRect(cx-m*.3,cy+m*.24,m*.6,4);g.fillStyle='#ffc868';g.fillRect(cx-m*.3,cy+m*.24,m*.6*o.hp/objects[o.k][2],3)}
+ }
+ // Draw above the scenery, keeping both gauges visible in close combat.
+ hpBars.sort((a,b)=>a.y-b.y);
+ const [upper,lower]=hpBars;
+ if(lower&&lower.y<upper.y+upper.h+2&&lower.x<upper.x+upper.w&&upper.x<lower.x+lower.w){
+  upper.y=Math.max(2,lower.y-upper.h-2);
+  lower.y=Math.max(lower.y,upper.y+upper.h+2)
+ }
+ for(const {x,y,w,h,color,value} of hpBars){
+  g.fillStyle='#0d1722';g.fillRect(x,y,w,h);
+  g.fillStyle=color;g.fillRect(x+1,y+1,(w-2)*clamp(value,0,1),h-2)
  }
 }
 function setupTable(){
