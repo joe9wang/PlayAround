@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Freeform Tactics | BatriTable</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#efce8c;--dim:#a2b1bc;--line:#35434d;--blue:#86e2ed;--red:#ff998a}
+body{margin:0;background:radial-gradient(ellipse at 30% 30%,#182e35,transparent 62%),#0c1119;color:#f1f1e8;font:14px/1.55 system-ui,"Noto Sans JP",sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit;border:1px solid #42535f;border-radius:6px;background:#1c2935;padding:9px;min-width:0}
+button{cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s}
+button:not(:disabled):hover,button.on{border-color:var(--gold);background:#343537}
+button:focus-visible{outline:2px solid white}
+button:disabled{opacity:.43;cursor:default}
+button.gold{background:#e7c687;color:#231b13;font-weight:bold;border-color:#f4da9c}
+button.gold:hover:not(:disabled){background:#ffe4ae}
+header,main,footer{width:min(1050px,96%);margin:auto}
+header,.row,.spread{display:flex;align-items:center;gap:8px}
+header,.spread{justify-content:space-between}
+header{padding:17px 0;border-bottom:1px solid var(--line);margin-bottom:18px}
+h1,h2,h3,p{margin:0}
+h1{font:600 clamp(14px,2vw,22px) Georgia,serif;letter-spacing:.11em;color:var(--gold)}
+h1:before{content:"✦";margin-right:9px}
+h2{font:600 20px/1.5 "Yu Mincho",serif;letter-spacing:.06em}
+header button{font-size:13px;background:transparent;padding:7px 11px}
+main{display:grid;grid-template-columns:1.48fr 1fr;gap:24px;align-items:start}
+small,.dim,footer{color:var(--dim);font-size:12px}
+strong,.accent{color:var(--gold)}
+#round{font:normal 16px Georgia;color:var(--gold);letter-spacing:.1em}
+#arena{position:relative;border:1px solid #877750;box-shadow:0 9px 30px #0004;padding:5px;background:#142029;margin:10px 0}
+#map{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+#tiles{position:absolute;inset:5px;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr)}
+#tiles button{border:0;border-radius:0;background:transparent;padding:0}
+#tiles button:hover,#tiles button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px;background:#fff1}
+#tiles button.pick{outline:3px solid var(--gold);outline-offset:-4px;background:#f2c36f33}
+#info{min-height:22px;font-size:13px}
+.panel,dialog{background:#141f29;border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel{display:grid;gap:12px}
+.meter{height:6px;overflow:hidden;border-radius:2px;background:#36404e;margin-top:6px}
+.meter i{display:block;height:100%;transition:width .22s}
+#intent{background:#372328;color:#ffbcaa;border-left:3px solid #dc7663;padding:8px 12px;font-size:13px;margin-top:10px}
+#hero{color:var(--blue);max-width:68%;overflow-wrap:anywhere}
+#ap{font-size:16px;letter-spacing:1px;color:var(--gold)}
+#ctrl,#skills,.two{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#ctrl{grid-template-columns:repeat(4,1fr)}
+#skills{grid-template-columns:repeat(3,1fr)}
+#ctrl button,#skills button{padding:8px 1px;font-weight:600;font-size:14px}
+#skills button{background:#20283b;border-color:#434b6a}
+#skills button.on{border-color:var(--gold)}
+button small{display:block;font:normal 11px/1.5 system-ui;color:#b7c4ce}
+#tip{padding:11px 12px;background:#0d161f;border:1px solid #354650;border-radius:6px;min-height:66px}
+#prompt{color:#d0dde1;margin-top:4px;font-size:13px}
+#act{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+#act button{padding:11px}
+#free{width:100%;color:var(--gold);background:#252930}
+#history{font-size:13px;overflow:auto;max-height:140px;color:#aebfc7}
+#history div{padding:5px 0;border-bottom:1px solid #2c3c48}
+#history div:first-child{color:#eee}
+#history div.learn{color:var(--gold)}
+details summary{cursor:pointer;color:var(--dim);padding:4px 0}
+footer{text-align:center;padding:24px 0}
+dialog{width:min(94%,510px);max-height:90dvh;margin:auto;color:inherit;box-shadow:0 16px 60px #0009}
+dialog::backdrop{background:#03070dc9;backdrop-filter:blur(4px)}
+dialog p,dialog .two,dialog .spread,dialog h3{margin:12px 0}
+dialog input,dialog select{display:block;width:100%;margin-top:4px}
+dialog h3{color:var(--gold);font-size:15px}
+dialog label{font-size:13px;color:#d1dbe4}
+dialog button{padding:10px}
+#stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stat{display:flex;align-items:center;justify-content:space-between;font-size:13px;background:#101923;padding:3px 5px;gap:2px;border-radius:5px}
+.stat button{padding:3px 8px}
+.stat b{width:18px;text-align:center}
+#flash{display:none;position:absolute;left:7%;right:7%;top:41%;text-align:center;padding:14px;background:#151b23ef;border:1px solid var(--gold);color:var(--gold);font-weight:bold;font-size:17px;pointer-events:none}
+#flash.show{display:block;animation:rise 2s both}
+@keyframes rise{0%{opacity:0;transform:translateY(12px)}12%,80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@media(max-width:770px){
+header,main{width:min(95%,510px)}header{margin-bottom:10px;padding:10px 0}header button{font-size:12px;padding:6px}h1{letter-spacing:.04em}h1:before{margin-right:4px}h2{font-size:17px}
+main{grid-template-columns:1fr;gap:9px}#arena{margin:5px 0}#info{font-size:12px;min-height:17px}
+.panel{padding:10px;gap:7px}#ctrl button,#skills button{padding:5px 0;font-size:13px}
+#free,#act button{padding:7px}#tip{min-height:48px;padding:6px 10px}#intent{margin-top:5px;padding:6px 9px}#enemy{display:flex;gap:10px;align-items:center}#enemy .spread{gap:8px;white-space:nowrap}#enemy .meter{flex:1;margin:0}#arena{max-width:min(100%,50dvh);margin:6px auto}
+}
+</style>
+<header><h1>FREEFORM TACTICS</h1><div class="row"><button id="create">キャラ作成</button><button id="help">遊び方</button></div></header>
+<main>
+<section>
+<div class="spread"><h2>廃墟の闘技場</h2><span id="round"></span></div>
+<div id="arena"><canvas id="map" width="432" height="432"></canvas><div id="tiles"></div><div id="flash" role="status"></div></div>
+<div id="info"></div>
+</section>
+<section class="panel">
+<div><div id="enemy"></div><div id="intent"></div></div>
+<div class="spread"><b id="hero"></b><b id="ap"></b></div>
+<div class="two" id="vitals"></div>
+<div id="ctrl"></div><div id="skills"></div>
+<button id="free">＋ フリーアクション</button>
+<div id="tip" aria-live="polite"><strong id="title"></strong><div id="prompt"></div></div>
+<div id="act"><button class="gold" id="ok">実行</button><button id="end">ターン終了</button></div>
+<details open><summary>戦闘ログ</summary><div id="history"></div></details>
+<details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
+<button id="again">最初から再戦</button>
+</section></main>
+<footer>BatriTable　/　Freeform Tactics　v0.1</footer>
+<dialog id="sheet"></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('map'), ctx=canvas.getContext('2d');
+const set=(id,val)=>$(id).textContent=val;
+const key='batritable.freeform.v1', names=['筋力','体力','耐久力','知力','体格','敏捷性','精密性','出力','操作力','知覚力','精神力'];
+const styles=['重力','金属','雷','水','炎','機械','氷','風'];
+const presets=[
+ ['重力剣士',[8,4,6,3,5,5,4,8,4,4,4]],
+ ['雷魔術師',[2,4,4,7,3,5,5,8,6,4,7]],
+ ['爆炎技師',[4,5,5,6,4,4,6,7,6,4,4]],
+ ['氷結忍者',[4,4,4,5,3,8,7,5,6,5,4]]
+];
+function preset(i){return {name:presets[i][0],a:[...presets[i][1]],d:[2*i,2*i+1],kept:''}}
+let build=preset(0),s,mode='',target=null,from=null,recipe='',plan=null,saveOK=true;
+try{let b=JSON.parse(localStorage.getItem(key));if(b&&b.a.length===11&&b.a.every(n=>Number.isInteger(n)&&n>0&&n<=10)&&b.a.reduce((a,v)=>a+v,0)===55&&b.d.length===2&&b.d.every(i=>Number.isInteger(i)&&styles[i])&&typeof b.name==='string'&&['','衝撃破砕','二連斬り','重力落石','連鎖電撃','投擲術','受け流し','火炎拡散','追撃'].includes(b.kept))build=b}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(build))}catch{saveOK=false}}
+const cells=Array.from({length:81},(_,i)=>i),x=i=>i%9,y=i=>Math.floor(i/9),dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(y(i)-y(j)),coord=i=>'ABCDEFGHI'[x(i)]+(y(i)+1);
+const near=i=>cells.filter(j=>dist(i,j)===1),stat=i=>build.a[i], maxHP=()=>58+7*stat(2), maxEP=()=>24+4*stat(10),move=()=>2+Math.floor(stat(5)/4),reach=()=>3+Math.floor(stat(8)/3);
+const objects={rock:['岩',8,50,'衝突に強い'],pillar:['石柱',20,40,'固定・遮蔽'],box:['木箱',3,15,'可燃'],iron:['鉄箱',7,60,'磁性・導電'],barrel:['油樽',4,10,'破壊で油が広がる']};
+const obj=i=>s.items.find(o=>o.i===i),empty=i=>!obj(i)&&i!==s.p&&i!==s.e;
+const label=i=>i===s.p?build.name:i===s.e?'鉄鎧の騎士':obj(i)?objects[obj(i).k][0]:s.water.includes(i)?'水たまり':s.oil.includes(i)?'油':s.ice.includes(i)?'氷面':'石畳';
+function log(t,l=false){s.log.unshift([s.turn,t,l]);s.log.length=Math.min(70,s.log.length)}
+function reset(){
+ s={turn:1,p:67,e:13,hp:maxHP(),ep:maxEP(),ap:3,bhp:150,guard:false,wet:0,stun:false,water:[33,34,42,43],oil:[],ice:[],items:[[11,'pillar'],[15,'pillar'],[28,'rock'],[64,'box'],[39,'barrel'],[59,'iron'],[61,'rock']].map(([i,k])=>({i,k,hp:objects[k][2]})),known:build.kept?[build.kept]:[],uses:{},hits:0,blocks:0,log:[],debug:[],bonus:false,over:false};
+ log('赤い列に突進が来る。横へ逃げるか、鉄箱で進路をふさごう。');intent();choose('move')
+}
+function paths(start,goal=-1){
+ let path=new Map([[start,[]]]),q=[start];for(let i of q)for(let n of near(i))if(!path.has(n)&&(empty(n)||n===goal)){path.set(n,path.get(i).concat(n));q.push(n)}
+ return path
+}
+function intent(){
+ const a=s.e,b=s.p,aligned=x(a)===x(b)||y(a)===y(b),r=s.bhp<=45,step=Math.sign(b-a)*(x(a)===x(b)?9:1);
+ let kind,area=[],dmg=0,route=[];
+ if(s.stun){kind='転倒'}
+ else if(dist(a,b)===1){kind=s.turn%2?'大斬撃':'斬撃';area=near(a);dmg=(s.turn%2?30:15)}
+ else if(aligned){kind='突進';dmg=25;for(let n=a+step;n>=0&&n<81&&dist(n,a)===area.length+1;n+=step)area.push(n)}
+ else {kind='接近';route=(paths(a,b).get(b)||[]).slice(0,-1).slice(0,r?4:3);area=route}
+ s.intent={kind,area,dmg:dmg+(r&&dmg?8:0)}
+}
+function hit(n){s.bhp=Math.max(0,s.bhp-n);log('騎士に '+n+' ダメージ。')}
+function damage(i,n){
+ if(i===s.e)return hit(n);
+ const o=obj(i);if(!o)return;o.hp-=n;if(o.hp>0)return;
+ s.items.splice(s.items.indexOf(o),1);log(objects[o.k][0]+' が壊れた。');
+ if(o.k==='barrel')s.oil=[...new Set([...s.oil,i,...near(i)])]
+}
+function learn(name){
+ if(s.known.includes(name))return;
+ s.known.push(name);s.bonus=name;log('✦ 閃き　'+name+' を習得！',true);
+ set('flash','✦ 閃き　'+name);$('flash').className='';void $('flash').offsetWidth;$('flash').className='show'
+}
+function wet(){return s.wet>0||s.water.includes(s.e)}
+function knock(i){if(s.ice.includes(i)){s.stun=true;s.ice=s.ice.filter(n=>n!==i);log('騎士が氷で転倒！')}if(s.water.includes(i))s.wet=2}
+function check(){
+ if(s.bhp>0&&s.hp>0)return false;
+ s.over=true;plan=null;render();finish();return true
+}
+function endTurn(){
+ if(s.over)return;
+ s.bonus=false;
+ const {kind,area,dmg}=s.intent;
+ if(s.stun||kind==='転倒'){s.stun=false;log('騎士は体勢を立て直した。')}
+ else if(kind==='接近'||kind==='突進'){
+  let blocked=false;
+  for(let i of area){
+   if(i===s.p){if(dmg)hurt(dmg);blocked=true;break}
+   if(obj(i)){if(dmg){hit(26);damage(i,25);s.stun=true;log('突進が障害物に激突！');learn('衝撃破砕')}blocked=true;break}
+   s.e=i;knock(i);if(s.stun)break
+  }
+  if(!blocked)log(kind==='突進'?'突進をかわした。':'騎士が接近した。')
+ }else if(area.includes(s.p))hurt(dmg);else log('斬撃をかわした。')
+ if(check())return;
+ s.guard=false;s.turn++;s.ap=3;s.ep=Math.min(maxEP(),s.ep+5+Math.floor(stat(1)/2));s.wet=Math.max(0,s.wet-1);intent();choose('move')
+}
+function hurt(n){
+ let reduced=Math.max(1,n-Math.floor(stat(2)/2)-Math.floor(stat(4)/3));
+ if(s.guard){reduced=Math.ceil(reduced*.25);if(++s.blocks>=2)learn('受け流し')}
+ s.hp=Math.max(0,s.hp-reduced);log((s.guard?'防御成功。':'')+reduced+' ダメージを受けた。')
+}
+const db={
+ move:['移動',1,0,'青いマスを選ぶ。'],attack:['攻撃',1,0,'隣接する敵か物体を選ぶ。'],guard:['防御',1,0,'次の被ダメージを75%軽減。'],
+ carry:['物体操作',2,0,'近くの物体を選び、次に投げる先を選ぶ。'],
+ cut:['踏み込み斬り',2,0,'3マス以内の敵に接近して斬る。'],
+ g0:['重力弾',2,10,'騎士に重力でダメージ。'],g1:['磁力投げ',2,5,'鉄箱を動かすか騎士にぶつける。'],
+ g2:['雷撃',2,10,'濡れた敵に追加ダメージ。鉄箱からも伝播する。'],g3:['水弾',1,5,'騎士を濡らす。'],
+ g4:['点火',2,10,'敵か物体を燃やす。油があると周囲に延焼。'],g5:['爆破装置',2,10,'指定マスと上下左右の敵・物体を爆破。'],
+ g6:['氷槍',2,10,'水を凍らせる。濡れた騎士は転倒。'],g7:['風圧',1,5,'騎士を1マス押す。衝突で追加ダメージ。'],
+ '衝撃破砕':['衝撃破砕',2,5,'転倒中の騎士に強打。'],'二連斬り':['二連斬り',2,0,'隣接した騎士に二連撃。'],'重力落石':['重力落石',2,10,'重力で石片を降らせる。'],
+ '連鎖電撃':['連鎖電撃',2,8,'騎士に電撃。濡れで威力上昇。'],'投擲術':['投擲術',1,0,'近くの物体を素早く投げる。'],'受け流し':['受け流し',1,5,'防御しながら衝撃波で反撃。'],
+ '火炎拡散':['火炎拡散',2,8,'周囲の熱を集めて攻撃。'],'追撃':['追撃',1,4,'転倒中の敵を狙う。']
+};
+const hauling=()=>['carry','g1','投擲術','throw','drop','place'].includes(mode);
+function cost(k){return Math.max(1,db[k][1]-(s.bonus===k?1:0))}
+function cargo(i){
+ let o=obj(i);if(!o||o.k==='pillar')return false;
+ if(mode==='drop'&&dist(i,s.e)>stat(7)+1)return false;
+ const magic=['g1','drop'].includes(mode)||(['throw','place'].includes(mode)&&recipe!=='手');
+ return (mode!=='g1'&&recipe!=='磁力'||o.k==='iron')&&dist(i,s.p)<=(magic?reach():2)&&objects[o.k][1]<=(magic?stat(7)+3:stat(0)+1)
+}
+function legal(i){
+ if(hauling()){
+  if(from===null)return cargo(i);
+  return dist(from,i)<=(mode==="drop"?stat(7)+1:Math.min(7,3+Math.floor((stat(6)+stat(8))/4)))&&
+   (mode==='drop'?i===s.e:empty(i)||mode!=='place'&&i===s.e)
+ }
+ if(mode==='move'){const p=paths(s.p).get(i);return p&&p.length&&p.length<=move()}
+ if(mode==='guard'||mode==='受け流し')return i===s.p&&!s.guard;
+ if(mode==='attack')return dist(s.p,i)===1&&(obj(i)||i===s.e);
+ if(mode==='cut')return i===s.e&&(paths(s.p,i).get(i)?.length||99)<=3;
+ if(mode==='二連斬り')return i===s.e&&dist(s.p,i)===1;
+ if(['衝撃破砕','追撃'].includes(mode)&&!s.stun)return false;
+ if(dist(s.p,i)>reach()+(stat(9)>=7?1:0))return false;
+ return i===s.e||mode==='g2'&&obj(i)?.k==='iron'&&dist(i,s.e)<=2||mode==='g4'&&(obj(i)||s.oil.includes(i))||mode==='g5'||mode==='g6'&&s.water.includes(i)
+}
+function preview(i){
+ const lvl=Math.min(5,s.uses[mode]||0),power=stat(7)+lvl,str=stat(0)+lvl;
+ const action=(desc,run)=>({desc,run}), strike=(n,extra='',after=()=>{})=>action(n+' ダメージ'+extra,()=>{hit(n);after()});
+ if(hauling()){
+  const ob=obj(from),n=objects[ob.k][1]*3+stat(6)+(mode==='drop'?10:0);
+  if(i===s.e)return strike(n,'・物体も損傷',()=>{if(!obj(i)) {let spot=near(i).filter(empty).sort((a,b)=>dist(a,from)-dist(b,from))[0];if(spot!=null)ob.i=spot}damage(ob.i,40);learn(mode==='drop'?'重力落石':'投擲術')});
+  return action(label(from)+' を '+coord(i)+' に移動',()=>{ob.i=i})
+ }
+ switch(mode){
+ case 'move':return action(coord(i)+' へ移動',()=>{s.p=i});
+ case 'guard':return action('防御する',()=>s.guard=true);
+ case 'attack':{const n=7+str;return action(label(i)+' に '+n+' ダメージ',()=>{damage(i,n);if(i===s.e&&++s.hits>=Math.max(2,4-Math.floor(stat(3)/3)))learn('二連斬り')})}
+ case 'cut':{let path=paths(s.p,i).get(i);return strike(12+str*2,'・接近',()=>{s.p=path.at(-2)??s.p})}
+ case 'g0':return strike(14+2*power);
+ case 'g2':return strike(10+power*2+(wet()?15:0),wet()?'・感電':'',()=>{if(wet())learn('連鎖電撃')});
+ case 'g3':return strike(4+power,'・濡れ',()=>s.wet=2);
+ case 'g4':case 'g5':{
+  const fire=mode==='g4',spread=fire&&(obj(i)?.k==='barrel'||s.oil.includes(i)),area=fire&&!spread?[i]:[i,...near(i)],n=(fire?15:12)+power+(spread?20:0);
+  return action('範囲内の敵・物体に '+n+' ダメージ'+(spread?'・延焼':''),()=>{for(let j of area)damage(j,n);if(spread){s.oil=s.oil.filter(j=>!area.includes(j));learn('火炎拡散')}})
+ }
+ case 'g6':{
+  const icy=wet()&&i===s.e;return action(i===s.e?(power+18)+' ダメージ'+(icy?'・転倒':''):'氷面を作る',()=>{if(s.water.includes(i)){s.water=s.water.filter(n=>n!==i);s.ice.push(i)}if(i===s.e)hit(power+18);if(icy){s.stun=true;s.wet=0}})
+ }
+ case 'g7':{
+  const n=near(i).filter(j=>dist(j,s.p)>dist(i,s.p)).sort((a,b)=>Math.abs(x(b)-x(s.p))-Math.abs(x(a)-x(s.p)))[0],collision=n==null||obj(n);
+  return strike(power+(collision?16:2),collision?'・衝突':'・'+coord(n)+' へ押す',()=>{if(collision){if(n!=null)damage(n,20);learn('衝撃破砕');s.stun=true}else{s.e=n;knock(n);if(!s.stun)intent()}})
+ }
+ case '二連斬り':return strike(2*(11+str));
+ case '衝撃破砕':return strike(35+str);
+ case '追撃':return strike(18+str);
+ case '受け流し':return strike(10+str,'・防御',()=>s.guard=true);
+ case '連鎖電撃':return strike(26+power+(wet()?16:0));
+ default:return strike(22+2*power)
+ }
+}
+function choose(id){
+ mode=id;target=null;from=null;
+ if(!['throw','drop','place'].includes(id))recipe='';
+ if(legal(s.e))target=s.e;
+ if(['guard','受け流し'].includes(id)&&legal(s.p))target=s.p;
+ render()
+}
+function tap(i){
+ if(s.over)return;
+ if(!s.ap){inspect(i);return}
+ if(!legal(i)){inspect(i);return}
+ if(hauling()&&from===null){from=i;target=null;if(mode==='drop'&&legal(s.e))target=s.e}
+ else target=i;
+ render();inspect(i)
+}
+function inspect(i){const o=obj(i);set('info',coord(i)+'　'+label(i)+(o?'　HP '+o.hp+' ｜ 重量 '+objects[o.k][1]+' ｜ '+objects[o.k][3]:i===s.e?'　鉄鎧・導電・磁性':i===s.p?'　あなた':'　'))}
+function run(){
+ if(s.over||!plan||s.ap<cost(mode)||s.ep<db[mode][2])return;
+ let name=db[mode][0],ap=cost(mode),ep=db[mode][2],stun=s.stun;
+ if(s.bonus===mode)s.bonus=false;
+ s.ap-=ap;s.ep-=ep;log(name+'　'+plan.desc);
+ s.debug.unshift({turn:s.turn,act:mode,source:from==null?coord(s.p):coord(from),target:coord(target),ap,ep,result:plan.desc});
+ plan.run();s.uses[mode]=(s.uses[mode]||0)+1;
+ if(stun&&target===s.e&&mode!=='追撃')learn('追撃');
+ if(s.intent.kind==='突進'&&s.bhp<=45)s.intent.dmg=33;
+ if(!check())choose('move')
+}
+function meter(name,val,max,c){return '<div><div class="spread"><b>'+name+'</b><small>'+val+' / '+max+'</small></div><div class="meter"><i style="width:'+100*val/max+'%;background:'+c+'"></i></div></div>'}
+function actionButton(id){
+ const b=document.createElement('button'),[name,,ep]=db[id];b.className=id===mode?'on':'';b.disabled=s.ap<cost(id)||s.ep<ep||s.over;
+ b.innerHTML=(s.known.includes(id)?'✦ ':'')+name+'<small>'+cost(id)+' AP'+(ep?' · '+ep+' EP':'')+'</small>';
+ b.title=db[id][3]+' Lv.'+(1+(s.uses[id]||0));b.onclick=()=>choose(id);return b
+}
+function render(){
+ let t=s.intent;set('round','TURN '+String(s.turn).padStart(2,'0'));
+ $('enemy').innerHTML=meter('鉄鎧の騎士',s.bhp,150,'#ef8073');
+ set('intent',(s.bhp<=45?'猛攻 ｜ ':'')+'次の行動　'+(s.stun?'転倒で行動不能':t.kind+(t.dmg?'　威力 '+t.dmg:''))+(wet()?'　濡れ':''));
+ set('hero',build.name+(s.guard?'　防御中':''));set('ap','AP '+'◆'.repeat(s.ap)+'◇'.repeat(3-s.ap));
+ $('vitals').innerHTML=meter('HP',s.hp,maxHP(),'#62c8ae')+meter('EP',s.ep,maxEP(),'#7eb8ec');
+ $('ctrl').replaceChildren(...['move','attack','guard','carry'].map(actionButton));
+ $('skills').replaceChildren(...['cut',...build.d.map(n=>'g'+n),...s.known.filter(k=>Object.hasOwn(db,k))].map(actionButton));
+ const allowed=cells.filter(legal);plan=target===null?null:preview(target);
+ set('title',s.over?'戦闘終了':!s.ap?'行動完了':db[mode][0]+'　'+cost(mode)+' AP'+(db[mode][2]?' / '+db[mode][2]+' EP':''));
+ let hint=s.turn===1&&mode==='move'&&s.ap===3?'赤い列から逃げるか、物体操作で鉄箱を赤い列へ。':db[mode][3];if(hauling()&&from!==null)hint='青いマスから移動先か敵を選択。';
+ set('prompt',s.over?(s.hp?'勝利！':'敗北…'):!s.ap?'ターンを終了して騎士の行動へ。':plan?plan.desc+'。実行で確定。':!allowed.length?hint+' 今は対象がありません。':hint);
+ $('ok').disabled=!plan||s.over||s.ap<cost(mode)||s.ep<db[mode][2];$('free').disabled=!s.ap||s.over;$('end').disabled=s.over;
+ set('info',s.bonus?'✦ '+s.bonus+' を習得！ 今ターン初回は最低1 APまで軽減':'青枠＝行動可能　赤い斜線＝危険　黄枠＝選択中');
+ $('history').replaceChildren(...s.log.map(([n,t,l])=>{let d=document.createElement('div');d.className=l?'learn':'';d.textContent='T'+n+'　'+t;return d}));$('history').scrollTop=0;
+ set('debug',JSON.stringify(s.debug.slice(0,10),null,2));
+ cells.forEach(i=>{let b=$('tiles').children[i];b.className=i===target||i===from?'pick':'';b.title=coord(i)+' '+label(i)+(allowed.includes(i)?' 選択可':'');b.setAttribute('aria-label',b.title)});
+ paint(allowed)
+}
+// Pixel-art tiles and pieces, drawn locally.
+const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h)};
+const palette={k:'#111a27',d:'#354355',s:'#748ca0',l:'#c5d4d4',w:'#fff8dc',r:'#a32d37',R:'#ff6450',b:'#156393',B:'#5beaff',y:'#f8cd6e',o:'#ac6942',t:'#654439',v:'#909289',h:'#4c5357',a:'#6f7777'};
+const art={
+ knight:[
+ '       kRRRk    ','      kRrrRRk   ','     krk  krRk  ','    kllllk  rk  ','   klwwlslk     ','   klllsllk  kwk','   kkkkkkkk  klk','   ksRyRysk  klk',' kkklslsskkk klk','klyllsssllykkylk','kyyyykrrrsk kkkk','kyrrykkysk  kok ','kyyyyksllsk     ',' kyyskddddk     ','  kkklskklsk    ','   kkkk kkkk    '],
+ hero:[
+ '       B        ','      BBk       ','     kBBbk      ','     kblBBk     ','    kBbllBbk    ','   kBBbbbbbBk   ','   kbdkkkdkbk   ','   kbkBwBkkbk   ','   kbkkkkkbk  wk','  kbyywwyyk  wlk','  kBbbBdbbk wlk ',' kBblldyykkylk  ',' kbddblbbdkok   ','kBbblkkblbbk    ','kkbllkkllkkk    ','  kkk  kkk      '],
+ rock:['   kkkkk   ','  klvvvak  ',' klvvvaaak ','klvvaaaahhk','kvvaavvahhk','kaaaavahhdk',' kahhhhddk ','  kkkkkkk  '],
+ box:['kkkkkkkkkk','kyooooooyk','koyttttyok','kotottytok','kottoyttok','kottyottok','kotyttoo ok'.replace(' ',''),'koyttttyok','kyooooooyk','kkkkkkkkkk'],
+ iron:['kkkkkkkkkk','kwllllllsk','klkdssdkdk','klsllsssdk','klssllssdk','klssdls sdk'.replace(' ',''),'klssssdsdk','klkddsdkdk','kssddddddk','kkkkkkkkkk'],
+ barrel:['  kkkkkk  ',' kyoooook ',' k[oorrtk '.replace('[','y'),'kssssllssk','kyorrrottk','kyoryrottk','kyorwrottk','kyoorrtttk','kssssllssk',' koorrttk ',' kkkkkkkk '],
+ pillar:['kkkkkkkkkkkk','klllvvvvvaak','kvvaaaaahhhk',' kkavavaakk ','  klvaavhk  ','  klvaavhk  ','  klvaavhk  ','  klhaavhk  ','  klvhhvhk  ','  klvaahhk  ','  klvaavhk  ',' kllvvvvahk ','klllvvvvaahk','kvvaaaaaahhk','kkkkkkkkkkkk']
+};
+function sprite(k){
+ let z=art[k],m= k==='pillar'? 2: (k==='hero'||k==='knight'?2.5:3);
+ ctx.save();ctx.translate(Math.floor((48-z[0].length*m)/2),Math.floor(40-z.length*m));ctx.scale(m,m);
+ z.forEach((line,j)=>[...line].forEach((ch,i)=>{if(palette[ch])rect(i,j,1,1,palette[ch])}));ctx.restore()
+}
+function paint(allowed){
+ let seed=752;const rnd=n=>{seed=(seed*16807)%2147483647;return seed%n};
+ rect(0,0,432,432,'#1e2c30');
+ for(let i of cells){
+ ctx.save();ctx.translate(x(i)*48,y(i)*48);
+ let water=s.water.includes(i),ice=s.ice.includes(i),oil=s.oil.includes(i),threat=!s.stun&&s.intent.area.includes(i);
+ rect(1,1,46,46,'#28373d');rect(1,1,46,43,water?'#23687c':ice?'#80c9db':oil?'#714626':['#465451','#4c5957','#535d58','#434f50'][rnd(4)]);
+ rect(2,1,44,2,'#bdceb42b');rect(1,3,2,41,'#cde4ce13');
+ for(let j=0;j<18;j++){let a=3+rnd(38),b=4+rnd(36);rect(a,b,2+rnd(5),1+rnd(2),water?'#69dbee88':rnd(2)?'#091b2526':'#bdcec418')}
+ if(!water&&!ice&&!oil&&(x(i)===0||x(i)===8||y(i)===0||y(i)===8||!rnd(5))){
+ for(let j=0;j<25;j++){let a=rnd(16),b=rnd(15);rect(x(i)===8?44-a:a,y(i)===8?44-b:b,3,2,['#496841','#5d8051','#779155','#364f41'][rnd(4)])}}
+ if(threat){
+ rect(1,1,46,46,'#dc31284a');ctx.strokeStyle='#ff8a725c';ctx.lineWidth=2;ctx.beginPath();
+ for(let n=10;n<92;n+=10){ctx.moveTo(Math.max(1,n-46),Math.min(46,n-1));ctx.lineTo(Math.min(46,n-1),Math.max(1,n-46))}ctx.stroke();
+ ctx.strokeStyle='#ee7a61';ctx.lineWidth=1;ctx.strokeRect(1.5,1.5,45,45)
+ }
+ if(allowed.includes(i)&&s.ap){rect(2,2,44,44,'#40b6d12b');ctx.strokeStyle='#81e7f2';ctx.lineWidth=1.4;ctx.strokeRect(3,3,42,42);if(empty(i))rect(22,22,4,4,'#a3f7ff')}
+ let o=obj(i),k=i===s.p?'hero':i===s.e?'knight':o?.k;
+ if(k){ctx.beginPath();ctx.ellipse(24,38,18,6,0,0,Math.PI*2);ctx.fillStyle='#08131da0';ctx.fill();
+ if(!o){ctx.shadowBlur=9;ctx.shadowColor=k==='hero'?'#37cbff':'#ff4b39';rect(5,4,38,38,k==='hero'?'#12345688':'#55182299');ctx.shadowBlur=0}
+ sprite(k);if(!o||o.hp<objects[o.k][2]){
+ rect(5,41,38,5,'#101724');rect(6,42,Math.ceil(36*(o?o.hp/objects[o.k][2]:i===s.p?s.hp/maxHP():s.bhp/150)),3,o?'#f2d48c':i===s.p?'#5df2ed':'#ff705f')
+ }}
+ ctx.restore()
+ }
+}
+function modal(html){
+ const d=$('sheet');d.innerHTML=html;if(!d.open)d.showModal();
+ d.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>d.close())
+}
+function free(){
+ let powers=['手',...build.d.map(i=>styles[i]).filter(k=>['重力','金属','風'].includes(k)).map(k=>k==='金属'?'磁力':k)];
+ modal('<h2>フリーアクション</h2><p>力と操作を組み合わせ、盤面で対象と移動先を選びます。</p><label>何を使う？<select id="power">'+powers.map(k=>'<option>'+k+'</option>').join('')+'</select></label><p><label>どう動かす？<select id="how"></select></label></p><div id="desc"></div><div class="two"><button data-close>戻る</button><button id="next" class="gold">対象を選ぶ</button></div>');
+ function describe(){
+ let drop=$('how').value==='drop',q=$('power').value;
+ let ap=drop?3:2,ep=q==='手'?0:drop?15:5;
+ set('desc',ap+' AP / '+ep+' EP　'+(q==='手'?'2マス以内の物体':q==='磁力'?'鉄箱限定':'遠くの物体も操作可能')+'。'+(ap>s.ap||ep>s.ep?'ポイントが足りません。':''));
+ $('next').disabled=ap>s.ap||ep>s.ep
+ }
+ function options(){$('how').innerHTML='<option value="throw">持ち上げる → 投げる</option><option value="place">移動 → 設置する</option>'+($('power').value==='重力'?'<option value="drop">浮かせる → 敵の上に落とす</option>':'');describe()}
+ $('power').onchange=options;$('how').onchange=describe;options();
+ $('next').onclick=()=>{const id=$('how').value;recipe=$('power').value;
+ db[id]=[recipe+'・'+({place:'設置',throw:'投擲',drop:'落下'})[id],id==='drop'?3:2,recipe==='手'?0:id==='drop'?15:5,'青枠の物体を選択。'];$('sheet').close();choose(id)}
+}
+function editor(){
+ let b=structuredClone(build);
+ modal('<h2>キャラクター作成</h2><p class="dim">開始すると今の戦闘をリセットします。新しい構成には習得技を持ち越しません。</p><label>プリセット<select id="pres"><option value="-1">現在の構成</option>'+presets.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label><p><label>名前・職業名<input id="name" maxlength="15"></label></p><div class="two"><label>能力領域 1<select id="d0"></select></label><label>能力領域 2<select id="d1"></select></label></div><div class="spread"><b>能力値</b><strong id="left"></strong></div><div id="stats"></div><p id="summary"></p><div class="two"><button data-close>戻る</button><button id="start" class="gold">保存して開始</button></div>');
+ function update(){
+ let left=55-b.a.reduce((n,j)=>n+j,0);
+ set('left','残り '+left+' / 55');set('summary','HP '+(58+b.a[2]*7)+'　EP '+(24+4*b.a[10])+'　移動 '+(2+Math.floor(b.a[5]/4))+' マス'+(b.d[0]===b.d[1]?'　異なる領域を選択':''));
+ $('start').disabled=!!left||b.d[0]===b.d[1]||!$('name').value.trim();
+ $('stats').replaceChildren(...names.map((n,i)=>{let d=document.createElement('div');d.className='stat';d.innerHTML='<span style="flex:1">'+n+'</span><button aria-label="'+n+'を下げる">−</button><b>'+b.a[i]+'</b><button aria-label="'+n+'を上げる">＋</button>';let a=d.querySelectorAll('button');a[0].disabled=b.a[i]<=1;a[1].disabled=!left||b.a[i]>=10;a[0].onclick=()=>{b.a[i]--;update()};a[1].onclick=()=>{b.a[i]++;update()};return d}))
+ }
+ function fill(){
+ $('name').value=b.name;[0,1].forEach(i=>{const el=$('d'+i);el.innerHTML=styles.map((n,j)=>'<option value="'+j+'">'+n+'</option>').join('');el.value=b.d[i];el.onchange=()=>{b.d[i]=+el.value;update()}});update()
+ }
+ $('pres').onchange=()=>{b=$('pres').value==='-1'?structuredClone(build):preset(+$('pres').value);fill()};
+ $('name').oninput=update;
+ $('start').onclick=()=>{b.name=$('name').value.trim();if(JSON.stringify(b)!==JSON.stringify(build))b.kept='';build=b;save();$('sheet').close();reset();if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
+ fill()
+}
+function finish(){
+ let win=s.bhp===0;
+ modal('<h2>'+(win?'勝利！ 鉄鎧の騎士を撃破':'敗北　騎士の勝利')+'</h2><p>'+s.turn+' ターン ｜ 残りHP '+s.hp+'</p>'+(win&&s.known.length?'<label>次の戦闘に残す技を1つ選択<select id="keep">'+s.known.map(k=>'<option>'+k+'</option>').join('')+'</select></label>':'<p>物体を突進の進路に置くと騎士が転倒します。</p>')+'<div class="two"><button data-close>盤面を見る</button><button class="gold" id="retry">再戦する</button></div><p class="dim">勝利時に選んだ技は画面を閉じると保存されます。</p>');
+ if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
+ $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
+}
+$('help').onclick=()=>modal('<h2>廃墟の闘技場</h2><p>青があなた、赤が騎士。相手のHPを先に0にすれば勝利です。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>最初の一手</h3><p>「物体操作」→ 自分の右上の鉄箱 → 自分の真上の赤いマス →「実行」。そのままターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>青枠が選択可能。赤い斜線は敵の予告です。技を選び、対象と消費を確認して実行。射程内なら敵を自動選択します。物体はタップで性質を確認できます。</p><h3>技を発見する</h3><p>重力で岩を落とす、水弾の後に雷撃を使う、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
+$('ok').onclick=run;$('end').onclick=endTurn;$('free').onclick=free;$('create').onclick=editor;
+for(let i of cells){let b=document.createElement('button');b.onclick=()=>tap(i);$('tiles').append(b)}
+reset();
+</script>
+</html>
