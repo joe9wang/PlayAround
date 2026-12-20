@@ -131,8 +131,8 @@ main>section{min-width:0}
 <header><h1>FREEFORM TACTICS</h1><div class="row"><button id="create">キャラ作成</button><button id="help">遊び方</button></div></header>
 <main>
 <section>
-<div class="spread"><h2>廃墟の闘技場</h2><span id="round"></span></div>
-<div id="arena"><canvas id="map" width="960" height="810" aria-label="廃墟の闘技場、9×9の立体盤面"></canvas><div id="tiles"></div><div id="flash" role="status"></div></div>
+<div class="spread"><h2>廃墟の闘技場 <small>20 × 15</small></h2><span id="round"></span></div>
+<div id="arena"><canvas id="map" width="960" height="810" aria-label="廃墟の闘技場、20×15の立体盤面"></canvas><div id="tiles"></div><div id="flash" role="status"></div></div>
 <div id="bar" aria-label="視点の操作"><button id="leftCam" aria-label="左に回転">↶</button><button id="rightCam" aria-label="右に回転">↷</button><button id="out" aria-label="縮小">−</button><button id="in" aria-label="拡大">＋</button><button class="textbtn" id="topCam">真上</button><button class="textbtn" id="panCam" aria-pressed="false">平行移動</button><button class="textbtn" id="homeCam">視点リセット</button><span>ドラッグで回転・ホイールで拡大</span></div><div id="info"></div>
 </section>
 <section class="panel">
@@ -147,7 +147,7 @@ main>section{min-width:0}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>騎士を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>透過PNG推奨。画像は端末内で処理し、再読み込みで元に戻ります。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.2</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.3</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -165,26 +165,38 @@ function preset(i){return {name:presets[i][0],a:[...presets[i][1]],d:[2*i,2*i+1]
 let build=preset(0),s,mode='',target=null,from=null,recipe='',plan=null,saveOK=true;
 try{let b=JSON.parse(localStorage.getItem(key));if(b&&b.a.length===11&&b.a.every(n=>Number.isInteger(n)&&n>0&&n<=10)&&b.a.reduce((a,v)=>a+v,0)===55&&b.d.length===2&&b.d.every(i=>Number.isInteger(i)&&styles[i])&&typeof b.name==='string'&&['','衝撃破砕','二連斬り','重力落石','連鎖電撃','投擲術','受け流し','火炎拡散','追撃'].includes(b.kept))build=b}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(build))}catch{saveOK=false}}
-const cells=Array.from({length:81},(_,i)=>i),x=i=>i%9,y=i=>Math.floor(i/9),dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(y(i)-y(j)),coord=i=>'ABCDEFGHI'[x(i)]+(y(i)+1);
-const near=i=>cells.filter(j=>dist(i,j)===1),stat=i=>build.a[i], maxHP=()=>58+7*stat(2), maxEP=()=>24+4*stat(10),move=()=>2+Math.floor(stat(5)/4),reach=()=>3+Math.floor(stat(8)/3);
+const COLS=20,ROWS=15,midX=(COLS-1)/2,midZ=(ROWS-1)/2;
+const cells=Array.from({length:COLS*ROWS},(_,i)=>i),x=i=>i%COLS,y=i=>Math.floor(i/COLS);
+const dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(y(i)-y(j)),coord=i=>String.fromCharCode(65+x(i))+(y(i)+1);
+const at=key=>(Number(key.slice(1))-1)*COLS+key.charCodeAt(0)-65;
+const neighbors=cells.map(i=>[i-COLS,i-1,i+1,i+COLS].filter(j=>j>=0&&j<cells.length&&dist(i,j)===1));
+const near=i=>neighbors[i],stat=i=>build.a[i], maxHP=()=>58+7*stat(2), maxEP=()=>24+4*stat(10),move=()=>2+Math.floor(stat(5)/4),reach=()=>3+Math.floor(stat(8)/3);
 const objects={rock:['岩',8,50,'衝突に強い'],pillar:['石柱',20,40,'固定・遮蔽'],box:['木箱',3,15,'可燃'],iron:['鉄箱',7,60,'磁性・導電'],barrel:['油樽',4,10,'破壊で油が広がる']};
 const obj=i=>s.items.find(o=>o.i===i),empty=i=>!obj(i)&&i!==s.p&&i!==s.e;
 const label=i=>i===s.p?build.name:i===s.e?'鉄鎧の騎士':obj(i)?objects[obj(i).k][0]:s.water.includes(i)?'水たまり':s.oil.includes(i)?'油':s.ice.includes(i)?'氷面':'石畳';
 function log(t,l=false){s.log.unshift([s.turn,t,l]);s.log.length=Math.min(70,s.log.length)}
 function reset(){
- s={turn:1,p:67,e:13,hp:maxHP(),ep:maxEP(),ap:3,bhp:150,guard:false,wet:0,stun:false,water:[33,34,42,43],oil:[],ice:[],items:[[11,'pillar'],[15,'pillar'],[28,'rock'],[64,'box'],[39,'barrel'],[59,'iron'],[61,'rock']].map(([i,k])=>({i,k,hp:objects[k][2]})),known:build.kept?[build.kept]:[],uses:{},hits:0,blocks:0,log:[],debug:[],bonus:false,over:false};
+ s={turn:1,p:at('J11'),e:at('J5'),hp:maxHP(),ep:maxEP(),ap:3,bhp:150,guard:false,wet:0,stun:false,water:'L7 M7 L8 M8 C9 D9 E9 D10 E10 P3 Q3 Q4 R4'.split(' ').map(at),oil:[],ice:[],
+ items:Object.entries({
+  pillar:'H5 L5 C3 F3 O12 R12',
+  rock:'G7 M10 B6 F12 O4 S8',
+  box:'G11 D5 P8 R13',
+  barrel:'I8 E7 O10',
+  iron:'K10 C12 Q6'
+ }).flatMap(([k,coords])=>coords.split(' ').map(key=>({i:at(key),k,hp:objects[k][2]}))),
+ known:build.kept?[build.kept]:[],uses:{},hits:0,blocks:0,log:[],debug:[],bonus:false,over:false};
  log('赤い列に突進が来る。横へ逃げるか、鉄箱で進路をふさごう。');intent();choose('move')
 }
-function paths(start,goal=-1){
- let path=new Map([[start,[]]]),q=[start];for(let i of q)for(let n of near(i))if(!path.has(n)&&(empty(n)||n===goal)){path.set(n,path.get(i).concat(n));q.push(n)}
+function paths(start,goal=-1,limit=Infinity){
+ let path=new Map([[start,[]]]),q=[start];for(let i of q)if(path.get(i).length<limit)for(let n of near(i))if(!path.has(n)&&(empty(n)||n===goal)){path.set(n,path.get(i).concat(n));q.push(n)}
  return path
 }
 function intent(){
- const a=s.e,b=s.p,aligned=x(a)===x(b)||y(a)===y(b),r=s.bhp<=45,step=Math.sign(b-a)*(x(a)===x(b)?9:1);
+ const a=s.e,b=s.p,aligned=x(a)===x(b)||y(a)===y(b),r=s.bhp<=45,step=Math.sign(b-a)*(x(a)===x(b)?COLS:1);
  let kind,area=[],dmg=0,route=[];
  if(s.stun){kind='転倒'}
  else if(dist(a,b)===1){kind=s.turn%2?'大斬撃':'斬撃';area=near(a);dmg=(s.turn%2?30:15)}
- else if(aligned){kind='突進';dmg=25;for(let n=a+step;n>=0&&n<81&&dist(n,a)===area.length+1;n+=step)area.push(n)}
+ else if(aligned){kind='突進';dmg=25;for(let n=a+step;n>=0&&n<cells.length&&dist(n,a)===area.length+1;n+=step)area.push(n)}
  else {kind='接近';route=(paths(a,b).get(b)||[]).slice(0,-1).slice(0,r?4:3);area=route}
  s.intent={kind,area,dmg:dmg+(r&&dmg?8:0)}
 }
@@ -248,13 +260,13 @@ function cargo(i){
  const magic=['g1','drop'].includes(mode)||(['throw','place'].includes(mode)&&recipe!=='手');
  return (mode!=='g1'&&recipe!=='磁力'||o.k==='iron')&&dist(i,s.p)<=(magic?reach():2)&&objects[o.k][1]<=(magic?stat(7)+3:stat(0)+1)
 }
-function legal(i){
+function legal(i,routes){
  if(hauling()){
   if(from===null)return cargo(i);
   return dist(from,i)<=(mode==="drop"?stat(7)+1:Math.min(7,3+Math.floor((stat(6)+stat(8))/4)))&&
    (mode==='drop'?i===s.e:empty(i)||mode!=='place'&&i===s.e)
  }
- if(mode==='move'){const p=paths(s.p).get(i);return p&&p.length&&p.length<=move()}
+ if(mode==='move'){const p=(routes||paths(s.p,-1,move())).get(i);return p&&p.length&&p.length<=move()}
  if(mode==='guard'||mode==='受け流し')return i===s.p&&!s.guard;
  if(mode==='attack')return dist(s.p,i)===1&&(obj(i)||i===s.e);
  if(mode==='cut')return i===s.e&&(paths(s.p,i).get(i)?.length||99)<=3;
@@ -339,7 +351,8 @@ function render(){
  $('vitals').innerHTML=meter('HP',s.hp,maxHP(),'#62c8ae')+meter('EP',s.ep,maxEP(),'#7eb8ec');
  $('ctrl').replaceChildren(...['move','attack','guard','carry'].map(actionButton));
  $('skills').replaceChildren(...['cut',...build.d.map(n=>'g'+n),...s.known.filter(k=>Object.hasOwn(db,k))].map(actionButton));
- const allowed=cells.filter(legal);plan=target===null?null:preview(target);
+ const routes=mode==='move'?paths(s.p,-1,move()):null;
+ const allowed=cells.filter(i=>legal(i,routes));plan=target===null?null:preview(target);
  set('title',s.over?'戦闘終了':!s.ap?'行動完了':db[mode][0]+'　'+cost(mode)+' AP'+(db[mode][2]?' / '+db[mode][2]+' EP':''));
  let hint=s.turn===1&&mode==='move'&&s.ap===3?'赤い列から逃げるか、物体操作で鉄箱を赤い列へ。':db[mode][3];if(hauling()&&from!==null)hint='青いマスから移動先か敵を選択。';
  set('prompt',s.over?(s.hp?'勝利！':'敗北…'):!s.ap?'ターンを終了して騎士の行動へ。':plan?plan.desc+'。実行で確定。':!allowed.length?hint+' 今は対象がありません。':hint);
@@ -389,12 +402,16 @@ function paint(allowed){
  g.setTransform(w/W,0,0,h/H,0,0);g.clearRect(0,0,W,H);g.lineJoin='round';
  const ang=camera.yaw*rad,el=camera.pitch*rad,ca=Math.cos(ang),sa=Math.sin(ang),ce=Math.cos(el),se=Math.sin(el);
  function raw(X,Z,Y=0){
-  const z=X*sa+Z*ca,k=28/(28-z*ce-Y*se);
+  const z=X*sa+Z*ca,k=54/(54-z*ce-Y*se);
   return [(X*ca-Z*sa)*k,(z*se-Y*ce)*k,k]
  }
  function square(X,Z,r){return [[X-r,Z-r],[X+r,Z-r],[X+r,Z+r],[X-r,Z+r]]}
  function ring(X,Z,r,n=20){return Array.from({length:n},(_,i)=>[X+r*Math.cos(2*Math.PI*i/n),Z+r*Math.sin(2*Math.PI*i/n)])}
- const ext=square(0,0,4.84).flatMap(([a,b])=>[raw(a,b,-.45),raw(a,b,.12)]);
+ function rim(margin){
+  const a=COLS/2+margin,b=ROWS/2+margin;
+  return [[-a,-b],[a,-b],[a,b],[-a,b]]
+ }
+ const ext=rim(.34).flatMap(([a,b])=>[raw(a,b,-.45),raw(a,b,.12)]);
  const bounds=(ps,j)=>[Math.min(...ps.map(v=>v[j])),Math.max(...ps.map(v=>v[j]))];
  const [l,r]=bounds(ext,0),[u,v]=bounds(ext,1);
  const size=Math.min(W*.966/(r-l),H*.94/(v-u+.24))*camera.zoom;
@@ -423,25 +440,25 @@ function paint(allowed){
  function glow(X,Z,R,shade){let [a,b,m]=P(X,Z);g.save();g.translate(a,b);g.scale(1,se);let grad=g.createRadialGradient(0,0,0,0,0,m*R);grad.addColorStop(0,shade);grad.addColorStop(1,'transparent');g.fillStyle=grad;g.fillRect(-m*R,-m*R,m*2*R,m*2*R);g.restore()}
  let seed=1247;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
  const stone=[173,166,146],brass=[225,183,106],iron=[116,143,166],wood=[179,110,54];
- const pos=i=>[x(i)-4,y(i)-4],depth=i=>(x(i)-4)*sa+(y(i)-4)*ca;
+ const pos=i=>[x(i)-midX,y(i)-midZ],depth=i=>(x(i)-midX)*sa+(y(i)-midZ)*ca;
  // Etched metal rim above the shadow on the table.
- g.save();g.shadowBlur=30*dpr;g.shadowOffsetY=13*dpr;g.shadowColor='#000b';plane(square(0,0,4.72),-.39,'#0b131b');g.restore();
- prism(square(0,0,4.74),-.42,-.33,brass,.84);
- prism(square(0,0,4.72),-.33,-.14,[65,85,94]);
- prism(square(0,0,4.76),-.14,-.08,brass);
- prism(square(0,0,4.73),-.08,-.015,[53,69,74]);
- plane(square(0,0,4.63),0,null,'#dcba79',1.2);
- plane(square(0,0,4.53),0,'#3b4043','#ac894f',1);
- for(let a of [-4.61,4.61])for(let b of [-4.61,4.61])prism(ring(a,b,.105,8),0,.055,brass);
+ g.save();g.shadowBlur=30*dpr;g.shadowOffsetY=13*dpr;g.shadowColor='#000b';plane(rim(0.22),-.39,'#0b131b');g.restore();
+ prism(rim(0.24),-.42,-.33,brass,.84);
+ prism(rim(0.22),-.33,-.14,[65,85,94]);
+ prism(rim(0.26),-.14,-.08,brass);
+ prism(rim(0.23),-.08,-.015,[53,69,74]);
+ plane(rim(0.13),0,null,'#dcba79',1.2);
+ plane(rim(0.03),0,'#3b4043','#ac894f',1);
+ for(let [a,b] of rim(.11))prism(ring(a,b,.105,8),0,.055,brass);
  const order=cells.slice().sort((a,b)=>depth(a)-depth(b));
  for(let i of order){
   const [X,Z]=pos(i),water=s.water.includes(i),ice=s.ice.includes(i),oil=s.oil.includes(i),threat=!s.stun&&s.intent.area.includes(i);
-  let light=.99+rnd()*.135-.032*Math.hypot(X,Z)-.018*(X+Z);
+  let light=.99+rnd()*.135-.016*Math.hypot(X,Z)-.009*(X+Z);
   const col=water?[49,151,171]:ice?[158,219,234]:oil?[97,73,56]:[142,147,138];
   const sq=square(X,Z,.491),inner=square(X,Z,.462);
   solid(sq,inner,-.04,0,col,light);
   const ps=project(inner);shape(ps,null,'#ffffe438',.8);
-  for(let j=0;j<12;j++){
+  for(let j=0;j<6;j++){
    let a=X+(rnd()-.5)*.8,b=Z+(rnd()-.5)*.83;
    segment(P(a,b),P(a+.02+rnd()*(water?.16:.056),b+.01),water?'#c6ffff88':j%2?'#403a3225':'#ffffec26',water?1:.9)
   }
@@ -521,7 +538,7 @@ function setupTable(){
  const stage=$('arena'),pointers=new Map();
  let start=null,dragged=false;
  const redraw=()=>{
-  camera.pitch=clamp(camera.pitch,26,90);camera.zoom=clamp(camera.zoom,.78,2.75);
+  camera.pitch=clamp(camera.pitch,26,90);camera.zoom=clamp(camera.zoom,.78,4);
   let limit=Math.max(.14,(camera.zoom-1)*.5+.15);
   for(let k of ['dx','dy'])camera[k]=clamp(camera[k],-limit,limit);
   $('panCam').setAttribute('aria-pressed',String(camera.pan));set('topCam',camera.pitch===90?'斜め':'真上');repaint()
@@ -616,7 +633,7 @@ function finish(){
  if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
  $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
 }
-$('help').onclick=()=>modal('<h2>廃墟の闘技場</h2><p>青い台座があなた、赤い台座が騎士です。相手のHPを先に0にすれば勝利です。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>視点の操作</h3><p>盤面を左右にドラッグで回転、上下で角度変更。2本指で拡大・移動。駒で隠れたマスは「真上」で選べます。行動は駒の足元のマスで指定します。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右上にある鉄箱 → 自分の真上の赤いマス →「実行」。そのままターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>青枠が選択可能。赤い斜線は敵の予告です。技を選び、対象と消費を確認して実行。射程内なら敵を自動選択します。物体はタップで性質を確認できます。</p><h3>技を発見する</h3><p>重力で岩を落とす、水弾の後に雷撃を使う、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>modal('<h2>廃墟の闘技場</h2><p>青い台座があなた、赤い台座が騎士です。相手のHPを先に0にすれば勝利です。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>視点の操作</h3><p>盤面を左右にドラッグで回転、上下で角度変更。2本指で拡大・移動。駒で隠れたマスは「真上」で選べます。行動は駒の足元のマスで指定します。</p><h3>最初の一手</h3><p>「物体操作」→ 自分の右上にある鉄箱（K10） → 自分の1マス前の赤いマス（J10） →「実行」。そのままターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>青枠が選択可能。赤い斜線は敵の予告です。技を選び、対象と消費を確認して実行。射程内なら敵を自動選択します。物体はタップで性質を確認できます。</p><h3>技を発見する</h3><p>重力で岩を落とす、水弾の後に雷撃を使う、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=run;$('end').onclick=endTurn;$('free').onclick=free;$('create').onclick=editor;
 for(let i of cells){let b=document.createElement('button');b.onclick=e=>{if(e.detail===0)tap(i)};$('tiles').append(b)}
