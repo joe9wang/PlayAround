@@ -158,7 +158,7 @@ main>section{min-width:0}
 #creator button{touch-action:manipulation}
 #pres{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0 0 16px}
 #pres button{font-weight:600;color:#b9cad3;letter-spacing:.05em;background:#121f2b}
-#pres button[aria-pressed=true],#elements button[aria-pressed=true],#faces button[aria-pressed=true]{border-color:#ecc984;background:linear-gradient(115deg,#413727,#2c2a28);color:#ffe0a5;box-shadow:inset 0 0 10px #cf923611}
+#pres button[aria-pressed=true],#elements button[aria-checked=true],#faces button[aria-pressed=true]{border-color:#ecc984;background:linear-gradient(115deg,#413727,#2c2a28);color:#ffe0a5;box-shadow:inset 0 0 10px #cf923611}
 #pres button[aria-pressed=true]:before{content:"✦";margin-right:8px}
 .buildGrid{display:grid;grid-template-columns:1fr 1.28fr 1fr;gap:16px}
 .createCard{min-width:0;border:1px solid #3c4e5b;background:linear-gradient(135deg,#192832,#101b26 83%);border-radius:12px;padding:18px;box-shadow:0 10px 28px #0309131f}
@@ -197,7 +197,10 @@ main>section{min-width:0}
 .side{display:flex;flex-direction:column;gap:14px;min-width:0}
 #elements{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 16px}
 #elements button{background:#11202c;padding:6px 0;font-size:13px}
-#elements button:disabled{opacity:.72}
+#elements button{position:relative}
+#elements button[aria-checked=true]:after{content:"✓";position:absolute;top:2px;right:5px;color:var(--gold);font-size:12px}
+#previousDomains{display:block;margin-top:8px;color:#a7cad3}
+#techniques .domainTip{color:#98d7d2;margin-top:5px}
 #elements svg{display:block;width:22px;height:22px;stroke-width:1.6;margin:0 auto 3px;stroke-linecap:round;stroke-linejoin:round}
 #techniques{display:grid;gap:9px}
 #techniques>div{border-top:1px solid #364955;padding-top:7px}
@@ -379,6 +382,9 @@ main>section{min-width:0}
 #categories:not([hidden])+#options:not(:empty){margin-top:6px}
 #options button{min-height:46px;background:#1a2b38}
 #options small{margin-top:2px}
+#commands[data-open="basic"] #options:has(>button:nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+#commands[data-open="basic"] #options:has(>button:nth-child(5):last-child)>button{grid-column:span 2}
+#commands[data-open="basic"] #options:has(>button:nth-child(5):last-child)>button:nth-child(n+4){grid-column:span 3}
 #options button.unlocked small{color:var(--gold)}
 #options button:disabled{opacity:.62}
 #options button:disabled small{color:#ffb4a8}
@@ -452,9 +458,10 @@ main>section{min-width:0}
   </section>
   <div class="side">
    <section class="createCard domains">
-    <h3>能力領域 <small>2つ選択</small></h3>
-    <div id="elements"></div>
-    <div id="techniques"></div>
+    <h3>能力領域 <small>1つ選択</small></h3>
+    <div id="elements" role="radiogroup" aria-label="初期能力領域"></div>
+    <div id="techniques" aria-live="polite"></div>
+    <small id="previousDomains" hidden></small>
    </section>
    <section class="createCard results">
     <h3>戦闘ステータス</h3>
@@ -509,7 +516,7 @@ main>section{min-width:0}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>透過PNG推奨。画像は端末内で処理し、再読み込みで元に戻ります。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.9</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.10</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -525,12 +532,17 @@ const presets=[
  ['氷結忍者',[4,4,4,5,3,8,7,5,6,5,4]]
 ];
 const kits=['sword','staff','great','knife'];
-function preset(i){return {main:kits[i],off:"",armor:0,name:presets[i][0],job:presets[i][0],look:i,a:[...presets[i][1]],d:[2*i,2*i+1],kept:''}}
+function preset(i){return {main:kits[i],off:"",armor:0,name:presets[i][0],job:presets[i][0],look:i,a:[...presets[i][1]],d:[2*i],kept:''}}
 let hasSaved=false,build=preset(0),s,mode='',target=null,from=null,recipe='',plan=null,saveOK=true;
-try{let b=JSON.parse(localStorage.getItem(key));if(b&&b.a.length===11&&b.a.every(n=>Number.isInteger(n)&&n>0&&n<=10)&&b.a.reduce((a,v)=>a+v,0)===55&&b.d.length===2&&b.d.every(i=>Number.isInteger(i)&&styles[i])&&typeof b.name==='string'&&['','衝撃破砕','二連斬り','重力落石','連鎖電撃','投擲術','受け流し','火炎拡散','追撃'].includes(b.kept)&&new Set(b.d).size===2&&b.name.trim()){
- build={name:b.name.slice(0,15),job:typeof b.job==='string'&&b.job.trim()?b.job.slice(0,15):b.name.slice(0,15),look:Number.isInteger(b.look)&&b.look>=0&&b.look<4?b.look:0,a:b.a,d:b.d,kept:b.kept,main:b.main,off:b.off,armor:b.armor};hasSaved=true
+// Keep the original two-domain profile intact and share the existing recipe/history keys.
+const profileKey=key+'.single';
+let previousDomains=null;
+const validDomain=i=>Number.isInteger(i)&&i>=0&&i<styles.length;
+try{let b=JSON.parse(localStorage.getItem(profileKey)??localStorage.getItem(key));if(b&&b.a.length===11&&b.a.every(n=>Number.isInteger(n)&&n>0&&n<=10)&&b.a.reduce((a,v)=>a+v,0)===55&&Array.isArray(b.d)&&[1,2].includes(b.d.length)&&b.d.every(validDomain)&&typeof b.name==='string'&&['','衝撃破砕','二連斬り','重力落石','連鎖電撃','投擲術','受け流し','火炎拡散','追撃'].includes(b.kept)&&new Set(b.d).size===b.d.length&&b.name.trim()){
+ if(b.d.length===2)previousDomains=b.d;
+ build={name:b.name.slice(0,15),job:typeof b.job==='string'&&b.job.trim()?b.job.slice(0,15):b.name.slice(0,15),look:Number.isInteger(b.look)&&b.look>=0&&b.look<4?b.look:0,a:b.a,d:[b.d[0]],kept:b.kept,main:b.main,off:b.off,armor:b.armor};hasSaved=true
 }}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify(build));saveOK=true}catch{saveOK=false}}
+function save(){try{localStorage.setItem(profileKey,JSON.stringify(build));saveOK=true}catch{saveOK=false}}
 const FIELD_W=20,FIELD_D=15,BODY=.46,MELEE=1.55,EPS=1e-7;
 const stat=i=>build.a[i],maxHP=(a=build.a)=>58+7*a[2],maxEP=(a=build.a)=>24+4*a[10],move=(a=build.a)=>2+Math.floor(a[5]/4),reach=(a=build.a)=>3+Math.floor(a[8]/3);
 const recovery=(a=build.a)=>5+Math.floor(a[1]/2),mitigation=(a=build.a)=>Math.floor(a[2]/2)+Math.floor(a[4]/3);
@@ -1011,7 +1023,7 @@ function keyName(k){return catalogue().find(x=>x.key===k)?.name||'使用不可'}
 function comboMenu(u=selectedEnemy(),prefill=[]){
  const p=living().map(u=>u.p),pool=catalogue();
  const first=id=>pool.find(x=>x.a?.id===id)?.key;
- const suggestions=[[first('sweep'),first('stomp')],[first('grab'),first('kick')],['g3','g2'],['g3','g6'],[first('punch'),'guard'],['cut',first('kick')],['g7','追撃']];
+ const suggestions=[[first('sweep'),first('stomp')],[first('grab'),first('kick')],[first('punch'),'guard'],['cut',first('kick')],['g7','追撃']];
  const pick=suggestions.filter(pair=>pair.every(k=>pool.some(x=>x.key===k))&&pair.reduce((n,k)=>n+pool.find(x=>x.key===k).ep,0)<=s.ep&&(!pair[1].startsWith('stomp')||dist(s.p,u.p)<=1)&&readyStep(pool.find(x=>x.key===pair[0]),u)&&pair.reduce((n,k)=>n+pool.find(x=>x.key===k).ap,0)<=s.ap);
  const defaults=prefill.length?prefill:pick[0]||[];
  modal('<div class="spread"><h2>コンボを組む</h2><button data-close>閉じる</button></div>'+selectHTML(p,u.p)+'<p class="dim">同じ敵に最大3手。各手の直前に条件を再判定し、成立しない手から先は消費しません。</p><div id="pairs" class="row"></div>'+[0,1,2].map(j=>'<label class="aim">'+(j+1)+'手目<select class="step"><option value="">選択なし</option>'+pool.map(x=>'<option value="'+x.key+'" '+(x.key===defaults[j]?'selected':'')+'>'+x.name+'　'+x.ap+' AP'+(x.ep?'・'+x.ep+' EP':'')+'</option>').join('')+'</select></label>').join('')+'<details><summary>この組み合わせに名前を付ける</summary><label>登録名（任意）<input maxlength="18" id="comboName" placeholder="例　杖術・地崩し"></label><small>確認へ進むと登録。フリーアクションで呼び出せます。</small></details><p id="checkPair"></p><button id="readyPair" class="gold">実行前の確認へ</button>');
@@ -1053,7 +1065,10 @@ function freeInput(){
   const b=document.createElement('button');b.textContent='✦ '+r.name;b.className='on';b.onclick=()=>{$('phrase').value=r.name;$('resolve').click()};$('savedActions').append(b)
  }
  let cache=[];try{cache=JSON.parse(localStorage.getItem(key+'.actions')||'[]').filter(t=>typeof t==='string'&&t.length<=90).slice(0,6)}catch{cache=[]}
- for(const n of [...new Set([...cache,'左拳で殴る','足払い → 踏みつけ','水弾 → 雷撃'])]){
+ const examples=['左拳で殴る','足払い → 踏みつけ'];
+ const domainSkill='g'+build.d[0];
+ if(domainSkill!=='g1')examples.push(db[domainSkill][0]);
+ for(const n of [...new Set([...cache,...examples])]){
   const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('phrase').value=n};$('records').append(b)
  }
  $('resolve').onclick=()=>{
@@ -1528,7 +1543,7 @@ const discoveries={
  '投擲術':()=>['物を敵に当てる','「基本アクション → 利用」で物体を選び、敵に投げ当てる。'],
  '衝撃破砕':()=>['衝突させる','突進の進路を物で塞ぐか、体当たりや風圧で敵を障害物にぶつける。'],
  '追撃':()=>['転倒を狙う','足払いなどで転倒させた敵に、続けて攻撃を当てる。'],
- '連鎖電撃':()=>['水と雷','水弾や水たまりで濡れた敵に雷撃を当てる。'],
+ '連鎖電撃':()=>['水と雷','水たまりを通った敵や、水の上にいる敵に雷撃を当てる。'],
  '火炎拡散':()=>['油と炎','点火で油樽か地面の油に火をつける。'],
  '重力落石':()=>['上から落とす','「フリーアクション → 物体と能力」で重力を選び、物体を敵の上に落とす。']
 };
@@ -1553,10 +1568,18 @@ function skill(id,label=db[id][0]){
  if(ap>cost(id))b.classList.add('unlocked');
  return b
 }
+function requiredDomain(id){
+ const i=({'重力落石':0,'連鎖電撃':2,'火炎拡散':4})[id];
+ return i!==undefined&&!build.d.includes(i)?styles[i]:''
+}
 function sparkDetails(id){
  const known=s.known.includes(id),[progress,how]=discoveries[id]();
  modal('<div class="spread"><h2>✦ '+id+'</h2><button data-close>戻る</button></div><h3>'+(known?'習得済み':'閃きの条件　・　'+progress)+'</h3><p>'+how+'</p><h3>効果</h3><p>'+db[id][3]+'</p>');
- if(known){
+ if(!known&&requiredDomain(id)){
+  const note=document.createElement('p');note.className='accent';
+  note.textContent='この技を閃くには「'+requiredDomain(id)+'」の能力領域が必要です。';
+  $('sheet').append(note)
+ }else if(known){
   const b=skill(id,'この技を選ぶ');b.className='gold';b.id='sparkUse';$('sheet').append(b)
  }else{
   const [tab,sub]=({
@@ -1605,7 +1628,7 @@ function renderCommands(){
    case '利用':show(3,skill('carry','投げる・置く'),command('掴む・押す','接触する',attack(3)),command('持ち物','拾う・装備',armory));break
   }
  }else if(family==='learned'){
-  show(3,skill('cut'),...powers(),...known.map(id=>skill(id,'✦ '+id)))
+  show(known.length?3:2,skill('cut'),...powers(),...known.map(id=>skill(id,'✦ '+id)))
  }else if(family==='free'){
   show(2,command('言葉で指定','入力・登録した行動',freeInput),command('物体と能力','投げる・設置する',free),
    command('部位から選ぶ','手・脚・全身など',attack(2)),command('コンボ','動作をつなぐ',()=>comboMenu()));
@@ -1614,7 +1637,7 @@ function renderCommands(){
   const ordered=[...known].reverse().concat(ids.filter(id=>!known.includes(id)));
   show(2,...ordered.map(id=>{
    const learned=known.includes(id);
-   const b=command((learned?'✦ ':'')+id,learned?'習得済み · 技を見る':discoveries[id]()[0],()=>sparkDetails(id));
+   const b=command((learned?'✦ ':'')+id,learned?'習得済み · 技を見る':requiredDomain(id)?'要・'+requiredDomain(id)+'領域':discoveries[id]()[0],()=>sparkDetails(id));
    b.classList.toggle('unlocked',learned);return b
   }))
  }
@@ -2162,7 +2185,17 @@ const symbols=[
  ['#b0ebff','M12 2v20M3 7l18 10M3 17L21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4m12 14-1-4 4-2'],
  ['#80e4c9','M2 8h11a3 3 0 10-3-3M2 12h17a3 3 0 10-3-3M4 16h10a3 3 0 11-3 3']
 ];
-function freeBuild(){return {main:'staff',off:'',armor:0,name:'アリア',job:'冒険者',look:0,a:Array(11).fill(3),d:[0,1],kept:''}}
+const domainTips=[
+ '岩を浮かせて、敵の頭上から落とせる。',
+ '鉄箱を動かして、敵の突進を止められる。',
+ '水たまりに敵を誘い込んでから狙おう。',
+ '濡れた状態は、雷や氷の効果を高める。',
+ '油樽に点火すると、周囲を巻き込める。',
+ '敵が集まる地点を狙うと、まとめて攻撃できる。',
+ '水たまりを凍らせ、敵の進路に氷を作れる。',
+ '壁を背にした敵を押し、衝突を狙える。'
+];
+function freeBuild(){return {main:'staff',off:'',armor:0,name:'アリア',job:'冒険者',look:0,a:Array(11).fill(3),d:[0],kept:''}}
 const remaining=()=>55-draft.a.reduce((n,v)=>n+v,0);
 function changeStat(i,value){
  draft.a[i]=clamp(value,1,Math.min(10,draft.a[i]+remaining()));
@@ -2184,10 +2217,14 @@ function setupEditor(){
  styles.forEach((n,i)=>{
   const btn=document.createElement('button');
   btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="'+symbols[i][0]+'"><path d="'+symbols[i][1]+'"/></svg>'+n;
-  btn.onclick=()=>{
-   if(draft.d.includes(i))draft.d=draft.d.filter(v=>v!==i);
-   else draft.d=[...draft.d.slice(-1),i];
-   updateBuild()
+  btn.setAttribute('role','radio');
+  btn.onclick=()=>{draft.d=[i];updateBuild()};
+  btn.onkeydown=e=>{
+   const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.key];
+   if(!delta)return;
+   e.preventDefault();
+   const next=$('elements').children[(i+delta+styles.length)%styles.length];
+   next.focus();next.click()
   };
   $('elements').append(btn)
  });
@@ -2215,7 +2252,7 @@ function setupEditor(){
   next.name=next.name.trim();next.job=next.job.trim();
   next.kept=sameBuild()?build.kept:'';
   const keepCustom=inBattle&&next.look===build.look&&portraits[0]!==originals[0];
-  build=next;hasSaved=true;save();
+  build=next;previousDomains=null;hasSaved=true;save();
   if(appearances[build.look]){
    originals[0]=appearances[build.look];
    if(!keepCustom)face(0,originals[0])
@@ -2227,7 +2264,7 @@ function setupEditor(){
  }
 }
 function sameBuild(){
- return draft.name.trim()===build.name&&draft.job.trim()===build.job&&draft.a.join()===build.a.join()&&draft.d.join()===build.d.join()
+ return draft.name.trim()===build.name&&draft.job.trim()===build.job&&draft.a.join()===build.a.join()&&(previousDomains||build.d).includes(draft.d[0])
 }
 function fillBuild(profile,id){
  draft=profile;model=id;
@@ -2245,17 +2282,20 @@ function updateBuild(){
   minus.disabled=a[i]===1;plus.disabled=a[i]===10||!free;
   row.querySelector('output').value=a[i]
  });
- [...$('elements').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(draft.d.includes(i))));
- $('techniques').innerHTML=draft.d.map(j=>{
-  const [name,ap,ep,desc]=db['g'+j];
-  return '<div><div class="spread"><b>'+name+'</b><small>'+ap+' AP · '+ep+' EP</small></div><p>'+desc+'</p></div>'
- }).join('')+(draft.d.length<2?'<p class="dim">あと'+(2-draft.d.length)+'つ選択してください。</p>':'');
+ const domain=draft.d[0];
+ [...$('elements').children].forEach((el,i)=>{
+  el.setAttribute('aria-checked',String(i===domain));el.tabIndex=i===domain?0:-1
+ });
+ const [tech,ap,ep,desc]=db['g'+domain];
+ $('techniques').innerHTML='<div><div class="spread"><b>'+tech+'</b><small>'+ap+' AP · '+ep+' EP</small></div><p>'+desc+'</p><p class="domainTip">'+domainTips[domain]+'</p></div>';
+ $('previousDomains').hidden=!previousDomains||model!==null;
+ if(previousDomains&&model===null)set('previousDomains','以前の領域は「'+previousDomains.map(i=>styles[i]).join('・')+'」。今回は「'+styles[domain]+'」で開始します。');
  const stats=[['HP',maxHP(a)],['EP',maxEP(a)],['移動',move(a)+' m'],['技の射程',skillRange(a)+' m'],physicalStat,['EP回復','+'+recovery(a)],['ダメージ軽減',mitigation(a)+draft.armor+([draft.main,draft.off].includes('shield')?2:0)],['投擲距離',throwRange(a)+' m']];
  $('summary').innerHTML=stats.map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b></div>').join('');
  const weight=a[0]+1;
  set("liveVitals","HP "+maxHP(a)+"　EP "+maxEP(a)+"　移動 "+move(a)+"m");
  set('carryNote','手で持てる重量 '+weight+'　｜　'+(weight>=8?'岩まで運べる':weight>=7?'鉄箱を運べる':weight>=4?'油樽を運べる':'木箱は筋力2から'));
- const issue=!draft.name.trim()?'名前を入力してください':!draft.job.trim()?'職業名を入力してください':draft.d.length!==2?'能力領域を2つ選んでください':free?'残り'+free+' pt を配分':'';
+ const issue=!draft.name.trim()?'名前を入力してください':!draft.job.trim()?'職業名を入力してください':draft.d.length!==1||!validDomain(domain)?'能力領域を1つ選んでください':free?'残り'+free+' pt を配分':'';
  const note=build.kept?(sameBuild()?'継承技　'+build.kept:'構成を変えると継承技を失います'):'';
  set('advice',issue||[note,inBattle?'開始すると今の戦闘をリセットします':staffTrial?'演習用の保存枠を使います':'このブラウザに構成を保存します'].filter(Boolean).join('\n'));
  $('start').disabled=!!issue
@@ -2277,13 +2317,13 @@ function finish(){
  if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
  $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>自由作成では各能力値が3で始まります。残り22ポイントをバーや＋／−で振り分けます。合計は55、各能力値は1〜10です。</p><p>自動配分は、すでに振った分を残し、選んだ職業の配分に近づけます。自由作成なら均等に配分します。プリセットを選ぶと、名前を残して能力値・領域・職業・立ち絵が切り替わります。</p><p>職業に関係なく左右の装備と防具を選べます。立ち絵は固定です。近接演習ならすぐに拳と武器を比較できます。</p><p>能力領域は2つ。もう一度押すと解除でき、3つ目を選ぶと最初の領域と入れ替わります。立ち絵と職業名は自由に変更できます。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水弾の後に雷撃を使う、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>自由作成では各能力値が3で始まります。残り22ポイントをバーや＋／−で振り分けます。合計は55、各能力値は1〜10です。</p><p>自動配分は、すでに振った分を残し、選んだ職業の配分に近づけます。自由作成なら均等に配分します。プリセットを選ぶと、名前を残して能力値・領域・職業・立ち絵が切り替わります。</p><p>職業に関係なく左右の装備と防具を選べます。立ち絵は固定です。近接演習ならすぐに拳と武器を比較できます。</p><p>最初の能力領域は1つです。別の領域を選ぶと、初期技も切り替わります。立ち絵と職業名は自由に変更できます。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
 $('gear').onclick=armory;$('clearPlan').onclick=()=>choose('move');
 setupEditor();editor();
 if(staffTrial){
- const example={...preset(0),name:'アリア',job:'杖術士',main:'staff',off:'',look:1,a:[8,3,6,3,6,5,4,8,4,4,4],d:[2,3]};
+ const example={...preset(0),name:'アリア',job:'杖術士',main:'staff',off:'',look:1,a:[8,3,6,3,6,5,4,8,4,4,4],d:[2]};
  $('practice').checked=true;fillBuild(example,null);
  $('creationTitle').textContent='キャラクター作成 ｜ 杖の近接演習';
 }
