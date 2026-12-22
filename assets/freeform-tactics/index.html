@@ -290,10 +290,6 @@ main>section{min-width:0}
  #start{padding:9px}
  #carryNote{margin-top:8px;padding-top:5px}
 }
-.kit{display:grid;grid-template-columns:1fr 1fr;gap:5px 9px;margin-top:10px;grid-column:1/-1}
-.kit label,.practice{font-size:12px;color:var(--dim)}
-.kit select{padding:6px 4px;display:block;width:100%;font-size:13px;color:#efe8d2;margin-top:2px}
-#kitNote{font-size:11px;align-self:center;color:#adc5cd;line-height:1.55}
 .practice{display:flex;align-items:center;gap:6px;color:var(--gold);padding:6px 0 0;grid-column:1/-1;cursor:pointer}
 .practice input{accent-color:#ebc680;width:17px;height:17px;margin:0}
 #gear{width:100%;background:#132d35;border-color:#37606b;color:#a9e8e4;font-size:13px;padding:5px}
@@ -326,7 +322,6 @@ main>section{min-width:0}
 #records button,#pairs button{font-size:12px;color:#a9e8e4}
 #readyPair,#resolve{width:100%}
 @media(max-width:700px){
- .kit{margin:0}
  #sheet{padding:12px}
  #sheet .switch button{font-size:12px}
  #gear{padding:5px;font-size:12px}
@@ -342,7 +337,6 @@ main>section{min-width:0}
 }
 @media(min-width:941px) and (max-height:800px){
  .artStage{min-height:180px}
- .kit{margin-top:6px;gap:4px 9px}
  .practice{padding:0}
 }
 @media(max-width:770px){
@@ -423,7 +417,7 @@ main>section{min-width:0}
  #paths{gap:3px}
  #travelCancel{padding:4px}
 }
-/* Character setup and its three editors */
+/* Character setup and its editors */
 #creator{width:min(1050px,96%)}
 .buildGrid{grid-template-columns:minmax(310px,2fr) minmax(0,3fr)}
 .side{grid-column:auto;display:flex;gap:12px}
@@ -530,6 +524,42 @@ body:has(.config[open]){overflow:hidden}
  #faces:has(#customLook:not([hidden])) button{width:18%}
 }
 @media(max-width:355px){#pickArt{padding-inline:7px}#artHint{font-size:10px}}
+[data-config=equipment]{--accent:#9aceff;background:linear-gradient(108deg,#203951,#14232e 65%);border-color:#425e7b}
+.practice{margin-top:8px}
+#equipment fieldset{padding:0;border:0;min-width:0;margin:16px 0}
+#equipment legend{padding:0 0 6px;color:#c9dfee;font-weight:600;font-size:14px}
+.kitOptions{display:flex;flex-wrap:wrap;gap:6px}
+.kitOptions label{position:relative;flex:1 0 22%;cursor:pointer}
+#off label{flex-basis:17%}
+.kitOptions input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.kitOptions span{display:block;padding:9px 0 7px;border:1px solid #3f5364;border-radius:7px;background:#12212d;color:#e9f0f4;text-align:center;font-size:14px;font-weight:600}
+.kitOptions small{display:block;font-size:11px;font-weight:400;margin-top:2px;color:#a6bfce}
+.kitOptions label:hover span{border-color:#9aceff}
+.kitOptions input:focus-visible+span{outline:2px solid white;outline-offset:1px}
+.kitOptions input:checked+span{color:#ffe2a7;border-color:#e6c17f;background:linear-gradient(115deg,#453923,#2c2a28)}
+.kitOptions input:checked+span small{color:#ecd4a3}
+.kitOptions input:checked+span:before{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+#equipment #offLocked{background:#101e29;border-radius:7px;border:1px dashed #425a6b;padding:17px 8px;color:#b8d1e0;text-align:center;font-size:13px}
+#kitPreview{background:#0e1b26;padding:12px 14px;border-radius:7px;margin-bottom:16px}
+#kitDefense{font:600 21px Georgia;color:var(--blue)}
+#kitBreakdown{font-size:12px;color:#aac1cc}
+#equipment #kitNote{margin-top:6px;color:#d0e7e1;font-size:13px}
+@media(min-width:941px) and (max-height:820px){
+ .configList{gap:7px}
+ [data-config]{padding:8px 16px}
+ .side{gap:9px}
+}
+@media(max-width:680px){
+ .practice{margin:0}
+ #equipment fieldset{margin:11px 0}
+ .kitOptions{gap:4px}
+ .kitOptions span{font-size:13px;padding:9px 0 7px}
+ #kitPreview{padding:9px 10px;margin-bottom:11px}
+}
+@media(max-width:355px){
+ .kitOptions span{font-size:12px}
+ .kitOptions small{font-size:10px}
+}
 </style>
 <header><h1>FREEFORM TACTICS</h1><div class="row"><button id="cancelEdit" hidden>戦闘に戻る</button><button id="create" hidden>キャラ作成</button><button id="help">遊び方</button></div></header>
 <main id="creator" aria-labelledby="creationTitle">
@@ -561,12 +591,7 @@ body:has(.config[open]){overflow:hidden}
     <small id="artHint" role="status"></small>
    </div>
    <div class="fields"><label>名前<input id="name" maxlength="15" autocomplete="off" placeholder="名前を入力"></label><label>職業名<input id="job" maxlength="15" autocomplete="off" placeholder="自由に入力"></label></div>
-   <div class="kit">
-    <label>右手<select id="main"></select></label><label>左手<select id="off"></select></label>
-    <label>防具<select id="armor"><option value="0">なし</option><option value="1">革鎧 ＋1</option><option value="2">鉄鎧 ＋2</option></select></label>
-    <small id="kitNote"></small>
-    <label class="practice"><input type="checkbox" id="practice">近接演習　<small>敵と味方のそばで開始</small></label>
-   </div>
+   <label class="practice"><input type="checkbox" id="practice">近接演習　<small>敵と味方のそばで開始</small></label>
   </section>
   <div class="side">
    <div class="configList" role="group" aria-label="キャラクターの設定">
@@ -582,6 +607,10 @@ body:has(.config[open]){overflow:hidden}
      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/><circle cx="16" cy="16" r="10"/><path d="m6 6 3 3m14 14 3 3M6 26l3-3M23 9l3-3"/></svg>
      <span><b>特殊能力</b><small id="powerText"></small></span><strong id="powerName"></strong>
     </button>
+    <button data-config="equipment" aria-haspopup="dialog" aria-controls="equipment">
+     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3Q10 7 4 7v8q0 9 12 14 12-5 12-14V7Q22 7 16 3Z"/><path d="M16 7v17M8 11l8 3 8-3M9 17l7 3 7-3"/></svg>
+     <span><b>装備</b><small id="handsText"></small></span><strong id="armorText"></strong>
+    </button>
    </div>
    <section class="createCard results">
     <h3>戦闘ステータス</h3>
@@ -594,6 +623,19 @@ body:has(.config[open]){overflow:hidden}
    </div>
   </div>
  </div>
+ <dialog id="equipment" class="config" aria-labelledby="equipmentTitle">
+  <div class="dialogTop"><div class="spread"><h3 id="equipmentTitle">装備</h3><small>武器・防具の選択</small></div></div>
+  <div class="configScroll">
+   <fieldset><legend>右手</legend><div id="main" class="kitOptions"></div></fieldset>
+   <fieldset><legend>左手</legend><div id="off" class="kitOptions"></div><p id="offLocked" hidden></p></fieldset>
+   <fieldset><legend>防具</legend><div id="armor" class="kitOptions"></div></fieldset>
+   <div id="kitPreview" aria-live="polite">
+    <div class="spread"><b>ダメージ軽減</b><strong id="kitDefense"></strong></div>
+    <small id="kitBreakdown"></small>
+    <p id="kitNote"></p>
+   </div>
+  </div>
+ </dialog>
  <dialog id="attributes" class="config" aria-labelledby="attrTitle">
   <div class="dialogTop">
    <div class="spread"><h3 id="attrTitle">能力値</h3><span id="left" aria-live="polite"></span></div>
@@ -660,7 +702,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.12</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.13</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -853,23 +895,57 @@ function equipConfig(b){
  const main=Object.hasOwn(gearTypes,b.main)?b.main:b.main===''?'':'staff';
  return {main,off:!heavy(main)&&['shield','knife','staff','sword'].includes(b.off)?b.off:'',armor:[0,1,2].includes(b.armor)?b.armor:0}
 }
+const armorNames=['なし','革鎧','鉄鎧'];
+const startingHands=['','staff','sword','knife','shield'];
+const equippedName=k=>k?gearTypes[k][0]:'素手';
+function handPower(k,a){
+ const move=arts[gearStrike[k]||'punch'];
+ return move.base+move.add(a[0],a[4],a[6])
+}
 function gearSetup(){
- for(const id of ['main','off']){
-  $(id).innerHTML='<option value="">素手</option>'+Object.keys(gearTypes).filter(k=>id==='main'?k!=='chair':['shield','knife','staff','sword'].includes(k)).map(k=>'<option value="'+k+'">'+objects[k][0]+(heavy(k)?'（両手）':'')+'</option>').join('');
-  $(id).onchange=()=>{draft[id]=$(id).value;updateBuild()}
+ let leftBeforeHeavy='';
+ // Remember the off-hand choice while comparing two-handed weapons in this dialog.
+ document.querySelector('[data-config="equipment"]').addEventListener('click',()=>{leftBeforeHeavy=draft.off});
+ for(const [id,choices] of Object.entries({main:[...startingHands,'great','spear'],off:startingHands,armor:[0,1,2]})){
+  for(const k of choices){
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.type='radio';input.name=id;input.value=k;
+   const text=document.createElement('span');
+   text.textContent=id==='armor'?armorNames[k]:equippedName(k)+(heavy(k)?'（両手）':'');
+   text.append(document.createElement('small'));
+   label.append(input,text);$(id).append(label);
+   input.onchange=()=>{
+    if(id==='main'&&heavy(k)!==heavy(draft.main)){
+     if(heavy(k))leftBeforeHeavy=draft.off;
+     else draft.off=leftBeforeHeavy
+    }
+    draft[id]=k;updateBuild()
+   }
+  }
  }
- $('armor').onchange=()=>{draft.armor=+$('armor').value;updateBuild()}
 }
 function gearEditor(){
  Object.assign(draft,equipConfig(draft));
- for(const id of ['main','off','armor'])$(id).value=draft[id];
- $('off').disabled=heavy(draft.main);
- $('off').options[0].textContent=heavy(draft.main)?'両手で保持':'素手';
- const a=draft.a;
- const sample=gearStrike[draft.main]||'punch',v=arts[sample];
- const open=!heavy(draft.main)&&(!draft.main||!draft.off);
- set('kitNote',heavy(draft.main)?'両手で保持。片手を離すと拳も使えます。':open?'空いた手で殴れます。装備の威力は拳に加算されません。':'両手が塞がっていても蹴りや肘打ちが可能。');
- return [(draft.main?gearTypes[draft.main][0]:'素手')+'威力',v.base+v.add(a[0],a[4],a[6])]
+ const {main,off,armor,a}=draft,two=heavy(main);
+ for(const id of ['main','off','armor']){
+  for(const input of $(id).querySelectorAll('input')){
+   const k=input.value;
+   input.checked=String(draft[id])===k;
+   input.disabled=id==='off'&&two;
+   input.nextElementSibling.querySelector('small').textContent=id==='armor'?'軽減 ＋'+k:'威力 '+handPower(k,a)
+  }
+ }
+ $('off').hidden=two;
+ $('offLocked').hidden=!two;
+ set('offLocked',two?equippedName(main)+'を両手で持つため、左手は使用中です。':'');
+ set('handsText',two?'両手　'+equippedName(main):'右手 '+equippedName(main)+'　／　左手 '+equippedName(off));
+ set('armorText',armor?armorNames[armor]:'防具なし');
+ const body=mitigation(a),shield=[main,off].includes('shield')?2:0;
+ const defense=body+armor+shield;
+ set('kitDefense',defense);
+ set('kitBreakdown','身体 '+body+'　＋　防具 '+armor+'　＋　盾 '+shield);
+ set('kitNote',two?'片手を離すと、拳も使えます。':!main||!off?'空いた手で殴れます。武器の威力は拳に加算されません。':main===off&&main==='shield'?'盾を2枚持っても、軽減効果は1枚分です。':'両手が塞がっていても蹴りや肘打ちが可能です。');
+ return {attack:[equippedName(main)+'威力',handPower(main,a)],defense}
 }
 function initActs(){
  const training=$('practice').checked;
@@ -2601,7 +2677,7 @@ function fillBuild(profile,id){
  else updateBuild()
 }
 function updateBuild(){
- const a=draft.a,free=remaining(),physicalStat=gearEditor();
+ const a=draft.a,free=remaining(),{attack,defense}=gearEditor();
  $('left').innerHTML='残り <b>'+free+'</b> pt';$('left').classList.toggle('done',!free);
  $('auto').disabled=!free;$('clearStats').disabled=free===44;
  [...$('stats').children].forEach((row,i)=>{
@@ -2619,7 +2695,7 @@ function updateBuild(){
  $('techniques').innerHTML='<div><div class="spread"><b>'+tech+'</b><small>'+ap+' AP · '+ep+' EP</small></div><p>'+desc+'</p><p class="domainTip">'+domainTips[domain]+'</p></div>';
  $('previousDomains').hidden=!previousDomains||model!==null;
  if(previousDomains&&model===null)set('previousDomains','以前の特殊能力は「'+previousDomains.map(i=>styles[i]).join('・')+'」。今回は「'+styles[domain]+'」で開始します。');
- const stats=[['HP',maxHP(a)],['EP',maxEP(a)],['移動',move(a)+' m'],['技の射程',skillRange(a)+' m'],physicalStat,['EP回復','+'+recovery(a)],['ダメージ軽減',mitigation(a)+draft.armor+([draft.main,draft.off].includes('shield')?2:0)],['投擲距離',throwRange(a)+' m']];
+ const stats=[['HP',maxHP(a)],['EP',maxEP(a)],['移動',move(a)+' m'],['技の射程',skillRange(a)+' m'],attack,['EP回復','+'+recovery(a)],['ダメージ軽減',defense],['投擲距離',throwRange(a)+' m']];
  $('summary').innerHTML=stats.map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b></div>').join('');
  const weight=a[0]+1;
  set("liveVitals","HP "+maxHP(a)+"　EP "+maxEP(a)+"　移動 "+move(a)+"m");
@@ -2646,7 +2722,7 @@ function finish(){
  if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
  $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や装備、立ち絵は自由に変えられます。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
 $('gear').onclick=armory;$('clearPlan').onclick=()=>choose('move');
