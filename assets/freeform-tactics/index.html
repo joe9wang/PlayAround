@@ -167,7 +167,9 @@ main>section{min-width:0}
 .identity{position:relative;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(ellipse at 45% 25%,#24575e,#10212c 57%,#0f1923 85%)}
 .artStage{position:relative;isolation:isolate;flex:1;min-height:255px;margin:-9px -12px 0}
 .artStage:after{content:"";position:absolute;z-index:-1;bottom:2%;left:12%;width:76%;height:8%;border-radius:50%;box-shadow:0 0 18px #76ebf344,inset 0 0 8px #327888;background:#163441;border:1px solid #7fb7bc}
-.seal{position:absolute;top:42%;left:50%;width:103%;color:#ecd69b;opacity:.46;transform:translate(-50%,-50%)}
+.seal{pointer-events:none;height:115%;position:absolute;top:42%;left:50%;width:103%;color:#ecd69b;opacity:.46;transform:translate(-50%,-50%)}
+#pickPreview{position:absolute;inset:0;width:100%;border:0;background:none;padding:0}
+#pickPreview:hover{background:#b7f6ff08}
 #previewArt{position:absolute;width:96%;height:97%;left:2%;top:1%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 6px 7px #0009)}
 #faces{display:flex;gap:9px;justify-content:center;margin:12px auto 16px;width:100%}
 #faces button{background:#13212a;width:min(21%,57px);aspect-ratio:1;border-radius:50%;overflow:hidden;padding:0;border:2px solid #4e6675}
@@ -513,6 +515,21 @@ body:has(.config[open]){overflow:hidden}
  #creator .configList button{scroll-margin-bottom:90px}
  #creator .results{margin-bottom:10px}
 }
+.artPicker{display:flex;gap:10px;align-items:center;justify-content:center;grid-column:1/-1;margin:0 0 10px}
+#pickArt{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:38px;padding:6px 12px;background:#15303b;border-color:#50747b;color:#afece8;font-size:13px;font-weight:600}
+#pickArt:hover{border-color:var(--gold);color:var(--gold)}
+#artHint{font-size:11px;line-height:1.5;color:#b2c7cf}
+#artHint.error{color:#ffb19e}
+#faces #artThumb{object-fit:contain;object-position:center;transform:none}
+#faces button{flex-shrink:1}
+@media(max-width:680px){
+ .identity .fields{grid-row:1;grid-column:2}
+ .artPicker{margin:0;gap:9px;justify-content:flex-start}
+ #pickArt{min-height:42px}
+ #faces:has(#customLook:not([hidden])){gap:3px}
+ #faces:has(#customLook:not([hidden])) button{width:18%}
+}
+@media(max-width:355px){#pickArt{padding-inline:7px}#artHint{font-size:10px}}
 </style>
 <header><h1>FREEFORM TACTICS</h1><div class="row"><button id="cancelEdit" hidden>戦闘に戻る</button><button id="create" hidden>キャラ作成</button><button id="help">遊び方</button></div></header>
 <main id="creator" aria-labelledby="creationTitle">
@@ -532,9 +549,17 @@ body:has(.config[open]){overflow:hidden}
      <g opacity=".82"><circle cx="160" cy="160" r="146"/><circle cx="160" cy="160" r="140" stroke-dasharray="1 4" stroke-width="4"/><circle cx="160" cy="160" r="128"/><circle cx="160" cy="160" r="123"/><use href="#quarter"/><use href="#quarter" transform="rotate(90 160 160)"/><use href="#quarter" transform="rotate(180 160 160)"/><use href="#quarter" transform="rotate(270 160 160)"/></g>
      <path opacity=".65" d="M160 37L283 160 160 283 37 160ZM73 73H247V247H73Z"/>
     </svg>
-    <img id="previewArt" alt="選択中の立ち絵">
+    <button type="button" id="pickPreview" aria-label="立ち絵の画像を選ぶ" title="画像を選ぶ"><img id="previewArt" alt="選択中の立ち絵"></button>
    </div>
    <div id="faces" role="group" aria-label="立ち絵"></div>
+   <div class="artPicker">
+    <input hidden type="file" id="artInput" accept="image/png,image/jpeg,image/webp">
+    <button id="pickArt" type="button" aria-describedby="artHint">
+     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M3 17l5-5 4 4 3-3 5 5M19 2v6m-3-3h6"/><circle cx="9" cy="8.5" r="1.5"/></svg>
+     <span id="pickArtText">画像を選ぶ</span>
+    </button>
+    <small id="artHint" role="status"></small>
+   </div>
    <div class="fields"><label>名前<input id="name" maxlength="15" autocomplete="off" placeholder="名前を入力"></label><label>職業名<input id="job" maxlength="15" autocomplete="off" placeholder="自由に入力"></label></div>
    <div class="kit">
     <label>右手<select id="main"></select></label><label>左手<select id="off"></select></label>
@@ -633,9 +658,9 @@ body:has(.config[open]){overflow:hidden}
 <div id="act"><button class="gold" id="ok">実行</button><button id="end">ターン終了</button></div>
 <details open><summary>戦闘ログ</summary><div id="history"></div></details>
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
-<details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>透過PNG推奨。画像は端末内で処理し、再読み込みで元に戻ります。</small></details><button id="again">最初から再戦</button>
+<details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.11</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.12</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -687,9 +712,19 @@ let previousDomains=null;
 const validDomain=i=>Number.isInteger(i)&&i>=0&&i<styles.length;
 try{let b=JSON.parse(localStorage.getItem(profileKey)??localStorage.getItem(key));if(b&&b.a.length===11&&b.a.every(n=>Number.isInteger(n)&&n>0&&n<=10)&&b.a.reduce((a,v)=>a+v,0)===55&&Array.isArray(b.d)&&[1,2].includes(b.d.length)&&b.d.every(validDomain)&&typeof b.name==='string'&&['','衝撃破砕','二連斬り','重力落石','連鎖電撃','投擲術','受け流し','火炎拡散','追撃'].includes(b.kept)&&new Set(b.d).size===b.d.length&&b.name.trim()){
  if(b.d.length===2)previousDomains=b.d;
- build={skills:restoredSkills(b),name:b.name.slice(0,15),job:typeof b.job==='string'&&b.job.trim()?b.job.slice(0,15):b.name.slice(0,15),look:Number.isInteger(b.look)&&b.look>=0&&b.look<4?b.look:0,a:b.a,d:[b.d[0]],kept:b.kept,main:b.main,off:b.off,armor:b.armor};hasSaved=true
+ build={art:typeof b.art==='string'&&/^data:image\/(webp|png);base64,/.test(b.art)?b.art:undefined,skills:restoredSkills(b),name:b.name.slice(0,15),job:typeof b.job==='string'&&b.job.trim()?b.job.slice(0,15):b.name.slice(0,15),look:Number.isInteger(b.look)&&b.look>=0&&b.look<4?b.look:0,a:b.a,d:[b.d[0]],kept:b.kept,main:b.main,off:b.off,armor:b.armor};hasSaved=true
 }}catch{}
-function save(){try{localStorage.setItem(profileKey,JSON.stringify(build));saveOK=true}catch{saveOK=false}}
+let artSaveFailed=false;
+function save(){
+ artSaveFailed=false;
+ try{localStorage.setItem(profileKey,JSON.stringify(build));saveOK=true}
+ catch{
+  saveOK=false;
+  if(build.art){
+   try{localStorage.setItem(profileKey,JSON.stringify({...build,art:undefined}));saveOK=true;artSaveFailed=true}catch{}
+  }
+ }
+}
 const FIELD_W=20,FIELD_D=15,BODY=.46,MELEE=1.55,EPS=1e-7;
 const stat=i=>build.a[i],maxHP=(a=build.a)=>58+7*a[2],maxEP=(a=build.a)=>24+4*a[10],move=(a=build.a)=>2+Math.floor(a[5]/4),reach=(a=build.a)=>3+Math.floor(a[8]/3);
 const recovery=(a=build.a)=>5+Math.floor(a[1]/2),mitigation=(a=build.a)=>Math.floor(a[2]/2)+Math.floor(a[4]/3);
@@ -1881,7 +1916,11 @@ function face(j,img){
  portraits[j]=img;
  const c=document.createElement('canvas');c.width=c.height=120;
  const g=c.getContext('2d'),w=img.width,h=img.height,size=Math.min(w,h)*.48;
- g.imageSmoothingQuality="high";g.drawImage(img,clamp(w*(j?.54:.59)-size/2,0,w-size),h*.063,size,size,0,0,120,120);
+ g.imageSmoothingQuality="high";
+ if(j===0&&build.art&&img===originals[0]){
+  const side=Math.min(w,h);
+  g.drawImage(img,(w-side)/2,(h-side)*.14,side,side,0,0,120,120)
+ }else g.drawImage(img,clamp(w*(j?.54:.59)-size/2,0,w-size),h*.063,size,size,0,0,120,120);
  $(j?'foeImage':'myImage').style.setProperty('--portrait','url('+c.toDataURL()+')');
  repaint()
 }
@@ -2091,7 +2130,8 @@ function paint(allowed){
   glow(a,b,.85,color+'aa');prism(ring(a,b,.47,32),0,.08,[34,38,51]);prism(ring(a,b,.46,32),.08,.14,base);
   plane(ring(a,b,.39,32),.142,j?'#5e272c':'#0e4457',color,1.8);
   const barW=Math.round(clamp(m*1.15,24,68)),barH=m<36?6:8;
-  const height=Math.min(((infantry?1.88:j?2.14:1.95)-clamp((camera.pitch-62)/28,0,1)*(infantry?.87:1.02))*m,Math.max(m*.78,cy-barH-5)),width=img?Math.min(height*img.width/img.height,m*1.54):m;
+  const maxHeight=Math.min(((infantry?1.88:j?2.14:1.95)-clamp((camera.pitch-62)/28,0,1)*(infantry?.87:1.02))*m,Math.max(m*.78,cy-barH-5)),width=img?Math.min(maxHeight*img.width/img.height,m*1.54):m;
+  const height=!j&&img&&build.art&&img===originals[0]?width*img.height/img.width:maxHeight;
   const lx=cx-width/2,ty=cy-height*.97;
   if(img){
    g.save();g.shadowColor='#0b1324ab';g.shadowOffsetY=dpr*2;g.shadowBlur=3*dpr;
@@ -2292,17 +2332,84 @@ function free(){
 }
 const appearances=[],portraitUrls=[],lookNames=['銀髪の剣士','黒髪の魔術師','赤髪の技師','白髪の忍者'];
 let draft,model=-1,inBattle=false,scrollBeforeEdit=0;
+// Keep uploaded artwork local. Only the active image is persisted with the profile.
+let artSlot=null,artRequest=0,readingArt=false;
+function artMessage(message='',error=false){
+ const el=$('artHint');
+ el.classList.toggle('error',error);
+ el.textContent=message||(draft.art?'選択中の画像を戦闘開始時に保存':'PNG・JPEG・WebP（12 MBまで）');
+}
+function stopReading(){
+ artRequest++;
+ readingArt=false;
+}
 function showLook(){
- const id=draft.look;
- if(portraitUrls[id])$('previewArt').src=portraitUrls[id];
- $('previewArt').alt=lookNames[id];
- for(const [i,btn] of [...$('faces').children].entries())btn.setAttribute('aria-pressed',String(i===id))
+ const id=draft.look,custom=!!draft.art,src=draft.art||portraitUrls[id];
+ const preview=$('previewArt');
+ if(src){if(preview.getAttribute('src')!==src)preview.src=src}
+ else preview.removeAttribute('src');
+ preview.alt=custom?'選択した画像':lookNames[id];
+ $('pickArtText').textContent=custom?'画像を変更':'画像を選ぶ';
+ $('customLook').hidden=!artSlot;
+ if(artSlot&&$('artThumb').getAttribute('src')!==artSlot.src)$('artThumb').src=artSlot.src;
+ for(const [i,btn] of [...$('faces').children].entries())btn.setAttribute('aria-pressed',String(custom?btn.id==='customLook':i===id))
+}
+function chooseLook(id){
+ stopReading();
+ if(id===null)draft.art=artSlot.src;
+ else {draft.look=id;delete draft.art}
+ showLook();artMessage();updateBuild()
+}
+async function readPortrait(file){
+ const request=++artRequest;
+ readingArt=true;artMessage('画像を読み込み中…');updateBuild();
+ const saved=file?null:draft.art;
+ let url;
+ try{
+  if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024)){
+   artMessage('12 MB以内のPNG・JPEG・WebPを選んでください。',true);return
+  }
+  const image=new Image();
+  image.src=saved||(url=URL.createObjectURL(file));
+  await image.decode();
+  if(request!==artRequest)return;
+  const w=image.naturalWidth,h=image.naturalHeight;
+  if(!w||!h)throw Error();
+  const ratio=Math.min(1,768/Math.max(w,h)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(w*ratio));
+  canvas.height=Math.max(1,Math.round(h*ratio));
+  const g=canvas.getContext('2d');
+  g.imageSmoothingQuality='high';g.drawImage(image,0,0,canvas.width,canvas.height);
+  const src=saved||canvas.toDataURL('image/webp',.92);
+  if(src==='data:,')throw Error();
+  artSlot={canvas,src};draft.art=src;
+  showLook();artMessage()
+ }catch{
+  if(request!==artRequest)return;
+  if(saved){delete draft.art;showLook()}
+  artMessage('画像を読み込めません。別の画像を選んでください。',true)
+ }finally{
+  if(url)URL.revokeObjectURL(url);
+  if(request===artRequest){readingArt=false;updateBuild()}
+ }
+}
+function setupPortrait(){
+ const custom=document.createElement('button');
+ custom.id='customLook';custom.hidden=true;custom.setAttribute('aria-label','選んだ画像を使う');
+ custom.innerHTML='<img id="artThumb" alt="">';
+ custom.onclick=()=>chooseLook(null);
+ $('faces').append(custom);
+ $('pickPreview').onclick=$('pickArt').onclick=()=>{if(!readingArt)$('artInput').click()};
+ $('artInput').onchange=e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(file)readPortrait(file)
+ }
 }
 function registerLook(id,c){
  appearances[id]=c;portraitUrls[id]=c.toDataURL();
  $('faces').children[id].firstChild.src=portraitUrls[id];
  if(draft&&draft.look===id)showLook();
- if(build.look===id){originals[0]=c;face(0,c)}
+ if(!build.art&&build.look===id){originals[0]=c;face(0,c)}
 }
 function loadChoices(){
  const sheet=new Image();
@@ -2419,8 +2526,9 @@ function setupEditor(){
  gearSetup();Object.assign(build,equipConfig(build));
  for(const [i,n] of lookNames.entries()){
   const button=document.createElement('button');button.setAttribute('aria-label',n);button.title=n;
-  const img=new Image();img.alt='';button.append(img);button.onclick=()=>{draft.look=i;showLook()};$('faces').append(button)
+  const img=new Image();img.alt='';button.append(img);button.onclick=()=>chooseLook(i);$('faces').append(button)
  }
+ setupPortrait();
  names.forEach((name,i)=>{
   const n=statCodes[i]+'（'+name+'）';
   const row=document.createElement('div');row.className='attr';
@@ -2446,6 +2554,7 @@ function setupEditor(){
  for(const el of $('pres').children)el.onclick=()=>{
   const id=+el.dataset.preset;
   const next=id===-1?freeBuild():preset(id);
+  if(draft.art)next.art=draft.art;
   next.name=presets.some(p=>p[0]===draft.name)&&draft.name===draft.job?next.job:draft.name;fillBuild(next,id)
  };
  $('auto').onclick=()=>{
@@ -2461,21 +2570,22 @@ function setupEditor(){
  $('recall').onclick=()=>fillBuild(structuredClone(build),null);
  for(const field of ['name','job'])$(field).oninput=()=>{draft[field]=$(field).value;updateBuild()};
  $('create').onclick=()=>editor();
- $('cancelEdit').onclick=()=>{showBattle();window.scrollTo(0,scrollBeforeEdit)};
+ $('cancelEdit').onclick=()=>{stopReading();artSlot=null;showBattle();window.scrollTo(0,scrollBeforeEdit)};
  $('start').onclick=()=>{
   if($('start').disabled)return;
   const next=structuredClone(draft);
   next.name=next.name.trim();next.job=next.job.trim();
   next.kept=sameBuild()?build.kept:'';
-  const keepCustom=inBattle&&next.look===build.look&&portraits[0]!==originals[0];
+  const keepCustom=inBattle&&next.look===build.look&&next.art===build.art&&portraits[0]!==originals[0];
   build=next;previousDomains=null;hasSaved=true;save();
-  if(appearances[build.look]){
-   originals[0]=appearances[build.look];
-   if(!keepCustom)face(0,originals[0])
+  originals[0]=build.art?artSlot.canvas:appearances[build.look];
+  if(!keepCustom){
+   if(originals[0])face(0,originals[0]);
+   else {portraits[0]=null;$('myImage').style.removeProperty('--portrait')}
   }
   showBattle();reset();
   if(!inBattle){inBattle=true;setupTable()}
-  if(!saveOK){log('このブラウザではキャラクターを保存できません。');render()}
+  if(!saveOK||artSaveFailed){log(!saveOK?'このブラウザではキャラクターを保存できません。':'保存容量が足りないため、立ち絵以外の設定を保存しました。');render()}
   window.scrollTo(0,0)
  }
 }
@@ -2483,10 +2593,12 @@ function sameBuild(){
  return draft.name.trim()===build.name&&draft.job.trim()===build.job&&draft.a.join()===build.a.join()&&(previousDomains||build.d).includes(draft.d[0])
 }
 function fillBuild(profile,id){
- draft=profile;model=id;
+ stopReading();draft=profile;model=id;
  $('name').value=draft.name;$('job').value=draft.job;
  for(const el of $('pres').children)el.setAttribute('aria-pressed',String(+el.dataset.preset===id));
- showLook();updateBuild()
+ showLook();artMessage();
+ if(draft.art&&draft.art!==artSlot?.src)readPortrait(null);
+ else updateBuild()
 }
 function updateBuild(){
  const a=draft.a,free=remaining(),physicalStat=gearEditor();
@@ -2512,7 +2624,7 @@ function updateBuild(){
  const weight=a[0]+1;
  set("liveVitals","HP "+maxHP(a)+"　EP "+maxEP(a)+"　移動 "+move(a)+"m");
  set('carryNote','手で持てる重量 '+weight+'　｜　'+(weight>=8?'岩まで運べる':weight>=7?'鉄箱を運べる':weight>=4?'油樽を運べる':'木箱は筋力2から'));
- const issue=!draft.name.trim()?'名前を入力してください':!draft.job.trim()?'職業名を入力してください':draft.d.length!==1||!validDomain(domain)?'特殊能力を1つ選んでください':free?'能力値をあと'+free+' pt 配分':points?'技能をあと'+points+' pt 配分':'';
+ const issue=readingArt||draft.art&&draft.art!==artSlot?.src?'画像を読み込み中…':!draft.name.trim()?'名前を入力してください':!draft.job.trim()?'職業名を入力してください':draft.d.length!==1||!validDomain(domain)?'特殊能力を1つ選んでください':free?'能力値をあと'+free+' pt 配分':points?'技能をあと'+points+' pt 配分':'';
  const note=build.kept?(sameBuild()?'継承技　'+build.kept:'この変更で継承技を失います'):'';
  set('advice',issue||[note,inBattle?'開始すると今の戦闘をリセットします':staffTrial?'演習用の保存枠を使います':'このブラウザに構成を保存します'].filter(Boolean).join('\n'));
  $('start').disabled=!!issue
@@ -2534,7 +2646,7 @@ function finish(){
  if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
  $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「能力値」「技能」「特殊能力」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・立ち絵・職業名が切り替わります。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や装備、立ち絵は自由に変えられます。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や装備、立ち絵は自由に変えられます。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
 $('gear').onclick=armory;$('clearPlan').onclick=()=>choose('move');
