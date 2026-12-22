@@ -421,6 +421,98 @@ main>section{min-width:0}
  #paths{gap:3px}
  #travelCancel{padding:4px}
 }
+/* Character setup and its three editors */
+#creator{width:min(1050px,96%)}
+.buildGrid{grid-template-columns:minmax(310px,2fr) minmax(0,3fr)}
+.side{grid-column:auto;display:flex;gap:12px}
+.configList{display:grid;gap:10px}
+[data-config]{
+ --accent:#8de6da;display:flex;gap:16px;align-items:center;text-align:left;
+ background:linear-gradient(108deg,#203b42,#14232e 65%);border:1px solid #42626a;border-radius:11px;padding:16px 20px
+}
+[data-config=training]{--accent:#f1d195;background:linear-gradient(108deg,#39352c,#18232d 65%);border-color:#645a47}
+[data-config=special]{--accent:#c8b8ff;background:linear-gradient(108deg,#302e4b,#162331 65%);border-color:#55516e}
+.configList button:hover{border-color:var(--accent);background-color:#233747}
+[data-config] svg{width:34px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+[data-config] span{min-width:0;flex:1}
+[data-config] b{font:600 19px/1.55 "Yu Mincho",serif;letter-spacing:.09em}
+[data-config] small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;margin-top:3px;color:#bfced8}
+[data-config] strong{color:var(--accent);font-size:14px;white-space:nowrap}
+[data-config]:after{content:"";width:8px;height:8px;border:solid var(--accent);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#summary{column-gap:32px}
+#creator .results{display:flex;flex-direction:column;justify-content:space-between}
+body:has(.config[open]){overflow:hidden}
+.config{width:min(96%,540px);max-width:96%;max-height:94dvh;padding:0;border-color:#48606e;background:linear-gradient(130deg,#192d38,#111d28 85%);overflow:hidden;--g:20px}
+.config[open]{display:flex;flex-direction:column}
+.config .spread,.config h3,.config p{margin:0}
+.config h3{color:#f6e4bd}
+.config .dialogTop{padding:15px var(--g) 12px;border-bottom:1px solid #425360}
+.config .tools{margin:8px 0 0;font-size:12px}
+.config .tools button{padding:7px 10px}
+#autoSkills{color:var(--blue);border-color:#4f848b}
+#skillLeft{color:var(--gold)}
+#skillLeft b{font:bold 22px Georgia}
+#skillLeft.done{color:#89e0d1}
+.configScroll{overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 var(--g);scrollbar-width:thin;scrollbar-color:#45616e transparent}
+.config>small{padding:9px var(--g);font-size:12px;color:#bbd9df;line-height:1.45;border-top:1px solid var(--line)}
+.configActions{display:grid;gap:10px;grid-template-columns:1fr 1.5fr;padding:12px var(--g);background:#0f1d28;border-top:1px solid var(--line)}
+.configActions button{min-height:42px}
+#creator .config .attr{grid-template-columns:140px minmax(0,1fr) 38px 26px 38px;gap:6px;scroll-margin:0;padding:5px 0}
+.config .attr button{height:37px}
+.config .attr input{margin:0}
+.config .attr:first-child{border:0}
+#training{width:min(96%,860px)}
+#skillList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px;padding-bottom:6px}
+#skillList h4{grid-column:1/-1;font-size:13px;letter-spacing:.12em;color:#f0ca87;margin:12px 0 0;padding-bottom:5px;border-bottom:1px solid #675841}
+#creator #skillList .attr{grid-template-columns:1fr 36px 24px 36px;gap:4px;padding:7px 0}
+#skillList .attr small{white-space:normal;color:#b3c6d1;font-size:11px}
+#skillList .attr em{font-size:11px;color:#8fe0d2;font-style:normal;margin-left:9px}
+#skillList .attr:not(.trained) output,#skillList .attr:not(.trained) em{color:#8da1ae}
+#special #elements button{padding:12px 0;font-size:15px}
+#special #elements svg{width:29px;height:29px}
+#special #techniques{padding-bottom:16px}
+#special #techniques b{font-size:17px}
+#special #techniques p,#special #techniques small{font-size:14px;margin:5px 0 0}
+@media(max-width:940px){
+ #creator{width:min(96%,790px)}
+ .buildGrid{grid-template-columns:minmax(258px,1fr) minmax(0,1.43fr)}
+ [data-config]{gap:10px;padding:12px}
+ #summary{column-gap:16px}
+}
+@media(max-width:720px){#skillList{grid-template-columns:1fr}}
+@media(max-width:680px){
+ #creator{width:min(96%,510px)}
+ .side{display:contents}
+ .configList{gap:7px;margin-bottom:9px}
+ [data-config]{gap:11px;padding:9px 14px 9px 12px}
+ [data-config] svg{width:26px}
+ [data-config] b{font-size:16px}
+ [data-config] small{font-size:11px;margin-top:1px}
+ [data-config] strong{font-size:12px}
+ .config{--g:12px}
+ .config .tools{font-size:11px;gap:4px}
+ .config .tools button{padding:8px 6px}
+ #creator .config .attr{grid-template-columns:116px minmax(0,1fr) 36px 22px 36px;gap:4px}
+ .config .attr b{font-size:13px}
+}
+@media(max-width:355px){
+ .config{--g:8px}
+ #creator .config .attr{grid-template-columns:104px minmax(0,1fr) 32px 20px 32px;gap:3px}
+ #creator .config .attr b{font-size:12px}
+ #summary{column-gap:9px}
+ [data-config]{gap:8px;padding-inline:10px}
+}
+@media(max-height:540px){
+ .config .dialogTop,.config .configActions{padding-block:6px}
+ .config .tools{margin-top:3px}
+}
+@media(max-height:790px) and (min-width:681px){
+ #creator #attributes .attr{padding:3px 0}
+}
+@media(max-width:680px){
+ #creator .configList button{scroll-margin-bottom:90px}
+ #creator .results{margin-bottom:10px}
+}
 </style>
 <header><h1>FREEFORM TACTICS</h1><div class="row"><button id="cancelEdit" hidden>戦闘に戻る</button><button id="create" hidden>キャラ作成</button><button id="help">遊び方</button></div></header>
 <main id="creator" aria-labelledby="creationTitle">
@@ -451,18 +543,21 @@ main>section{min-width:0}
     <label class="practice"><input type="checkbox" id="practice">近接演習　<small>敵と味方のそばで開始</small></label>
    </div>
   </section>
-  <section class="createCard allocation">
-   <div class="spread"><h3>能力値</h3><span id="left" aria-live="polite"></span></div>
-   <div class="tools"><span>合計55 pt・各1〜10</span><button id="clearStats">全て1に戻す</button><button id="auto">自動配分</button></div>
-   <div id="stats"></div>
-  </section>
   <div class="side">
-   <section class="createCard domains">
-    <h3>能力領域 <small>1つ選択</small></h3>
-    <div id="elements" role="radiogroup" aria-label="初期能力領域"></div>
-    <div id="techniques" aria-live="polite"></div>
-    <small id="previousDomains" hidden></small>
-   </section>
+   <div class="configList" role="group" aria-label="キャラクターの設定">
+    <button data-config="attributes" aria-haspopup="dialog" aria-controls="attributes">
+     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 12 24 27H8L3 12Z M16 8l8 6-5 10-9-5-4-6Z M16 2v6M29 12l-5 2m0 13-5-3M8 27l2-8m-7-7 3 1"/><circle cx="16" cy="16" r="2"/></svg>
+     <span><b>能力値</b><small id="attrText"></small></span><strong id="attrBudget"></strong>
+    </button>
+    <button data-config="training" aria-haspopup="dialog" aria-controls="training">
+     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9Q10 5 3 6v18q7-1 13 3 6-4 13-3V6Q22 5 16 9v18M7 11l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1"/></svg>
+     <span><b>技能</b><small id="skillText"></small></span><strong id="skillBudget"></strong>
+    </button>
+    <button data-config="special" aria-haspopup="dialog" aria-controls="special">
+     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/><circle cx="16" cy="16" r="10"/><path d="m6 6 3 3m14 14 3 3M6 26l3-3M23 9l3-3"/></svg>
+     <span><b>特殊能力</b><small id="powerText"></small></span><strong id="powerName"></strong>
+    </button>
+   </div>
    <section class="createCard results">
     <h3>戦闘ステータス</h3>
     <div id="summary"></div>
@@ -474,6 +569,30 @@ main>section{min-width:0}
    </div>
   </div>
  </div>
+ <dialog id="attributes" class="config" aria-labelledby="attrTitle">
+  <div class="dialogTop">
+   <div class="spread"><h3 id="attrTitle">能力値</h3><span id="left" aria-live="polite"></span></div>
+   <div class="tools"><span>合計55 pt・各1〜10</span><button id="clearStats">全て1に戻す</button><button id="auto">自動配分</button></div>
+  </div>
+  <div class="configScroll"><div id="stats"></div></div>
+  <small id="statPreview"></small>
+ </dialog>
+ <dialog id="training" class="config" aria-labelledby="trainingTitle">
+  <div class="dialogTop">
+   <div class="spread"><h3 id="trainingTitle">技能</h3><span id="skillLeft" aria-live="polite"></span></div>
+   <div class="tools"><span>合計20 pt・Lv0〜5</span><button id="clearSkills">全て0に戻す</button><button id="autoSkills">自動配分</button></div>
+  </div>
+  <div class="configScroll"><div id="skillList"></div></div>
+  <small>1 pt で 1 Lv 上昇。技能は保存されます。戦闘への効果は開発中です。</small>
+ </dialog>
+ <dialog id="special" class="config" aria-labelledby="powerTitle">
+  <div class="dialogTop"><div class="spread"><h3 id="powerTitle">特殊能力</h3><small>1つ選択</small></div></div>
+  <div class="configScroll">
+   <div id="elements" role="radiogroup" aria-label="初期の特殊能力"></div>
+   <div id="techniques" aria-live="polite"></div>
+   <small id="previousDomains" hidden></small>
+  </div>
+ </dialog>
 </main>
 <main id="battle" hidden>
 <section>
@@ -516,7 +635,7 @@ main>section{min-width:0}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>透過PNG推奨。画像は端末内で処理し、再読み込みで元に戻ります。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.10</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.11</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -531,8 +650,36 @@ const presets=[
  ['爆炎技師',[4,5,5,6,4,4,6,7,6,4,4]],
  ['氷結忍者',[4,4,4,5,3,8,7,5,6,5,4]]
 ];
+const statCodes=['STR','CON','VIT','INT','SIZ','AGI','DEX','POW','CTRL','PER','WIL'];
+const skillGroups={
+ 格闘:{打撃術:'拳や蹴りで急所を狙う',柔術:'投げ・関節技・拘束'},
+ 武器:{剣術:'斬撃・受け流し',槍術:'間合いの制御・迎撃',弓術:'遠くの標的を射抜く',投擲術:'狙った地点に物を投げる'},
+ 運動:{軽業:'空中姿勢・受け身',登攀:'壁や崖を登る',水泳:'渡河・潜水'},
+ 技術:{工作:'道具の製作・改造',機械工学:'機械の操作・分解',罠術:'罠の設置・解除',結索術:'ロープや滑車を扱う'},
+ 知識:{医学:'応急処置・人体の知識',化学:'物質の反応を見極める',物理学:'重心や軌道を予測する',建築学:'構造の弱点や崩落を予測する',生物学:'生き物の習性を読む'},
+ 探索:{観察:'痕跡や異変に気づく',隠密:'潜伏・奇襲'},
+ 戦術:{戦術学:'敵の意図を読む・指揮'},
+ 対人:{説得:'交渉・降伏勧告',威圧:'敵をひるませる',演技:'敵を欺く・陽動'}
+};
+const skillNames=Object.values(skillGroups).flatMap(group=>Object.keys(group));
+const skillRanks=['未経験','初心者','経験者','熟練者','専門家','達人'];
+const skillPresets=[
+ {剣術:5,投擲術:3,打撃術:2,軽業:2,物理学:2,観察:2,戦術学:2,柔術:1,登攀:1},
+ {物理学:5,観察:4,戦術学:4,化学:3,投擲術:2,軽業:2},
+ {工作:5,化学:5,罠術:4,機械工学:3,投擲術:3},
+ {隠密:5,軽業:5,投擲術:4,観察:3,登攀:3}
+];
+const generalist={打撃術:2,柔術:2,投擲術:3,軽業:3,工作:2,医学:2,観察:3,隠密:1,戦術学:2};
+const skillLevels=(base={})=>Object.fromEntries(skillNames.map(n=>[n,base[n]??0]));
+const skillPoints=skills=>20-skillNames.reduce((sum,n)=>sum+skills[n],0);
+function restoredSkills(b){
+ const valid=b.skills&&skillNames.every(n=>Number.isInteger(b.skills[n])&&b.skills[n]>=0&&b.skills[n]<=5);
+ if(valid&&skillPoints(b.skills)===0)return skillLevels(b.skills);
+ const prev=presets.findIndex(([job])=>job===b.job);
+ return skillLevels(skillPresets[prev]||generalist)
+}
 const kits=['sword','staff','great','knife'];
-function preset(i){return {main:kits[i],off:"",armor:0,name:presets[i][0],job:presets[i][0],look:i,a:[...presets[i][1]],d:[2*i],kept:''}}
+function preset(i){return {skills:skillLevels(skillPresets[i]),main:kits[i],off:"",armor:0,name:presets[i][0],job:presets[i][0],look:i,a:[...presets[i][1]],d:[2*i],kept:''}}
 let hasSaved=false,build=preset(0),s,mode='',target=null,from=null,recipe='',plan=null,saveOK=true;
 // Keep the original two-domain profile intact and share the existing recipe/history keys.
 const profileKey=key+'.single';
@@ -540,7 +687,7 @@ let previousDomains=null;
 const validDomain=i=>Number.isInteger(i)&&i>=0&&i<styles.length;
 try{let b=JSON.parse(localStorage.getItem(profileKey)??localStorage.getItem(key));if(b&&b.a.length===11&&b.a.every(n=>Number.isInteger(n)&&n>0&&n<=10)&&b.a.reduce((a,v)=>a+v,0)===55&&Array.isArray(b.d)&&[1,2].includes(b.d.length)&&b.d.every(validDomain)&&typeof b.name==='string'&&['','衝撃破砕','二連斬り','重力落石','連鎖電撃','投擲術','受け流し','火炎拡散','追撃'].includes(b.kept)&&new Set(b.d).size===b.d.length&&b.name.trim()){
  if(b.d.length===2)previousDomains=b.d;
- build={name:b.name.slice(0,15),job:typeof b.job==='string'&&b.job.trim()?b.job.slice(0,15):b.name.slice(0,15),look:Number.isInteger(b.look)&&b.look>=0&&b.look<4?b.look:0,a:b.a,d:[b.d[0]],kept:b.kept,main:b.main,off:b.off,armor:b.armor};hasSaved=true
+ build={skills:restoredSkills(b),name:b.name.slice(0,15),job:typeof b.job==='string'&&b.job.trim()?b.job.slice(0,15):b.name.slice(0,15),look:Number.isInteger(b.look)&&b.look>=0&&b.look<4?b.look:0,a:b.a,d:[b.d[0]],kept:b.kept,main:b.main,off:b.off,armor:b.armor};hasSaved=true
 }}catch{}
 function save(){try{localStorage.setItem(profileKey,JSON.stringify(build));saveOK=true}catch{saveOK=false}}
 const FIELD_W=20,FIELD_D=15,BODY=.46,MELEE=1.55,EPS=1e-7;
@@ -1577,7 +1724,7 @@ function sparkDetails(id){
  modal('<div class="spread"><h2>✦ '+id+'</h2><button data-close>戻る</button></div><h3>'+(known?'習得済み':'閃きの条件　・　'+progress)+'</h3><p>'+how+'</p><h3>効果</h3><p>'+db[id][3]+'</p>');
  if(!known&&requiredDomain(id)){
   const note=document.createElement('p');note.className='accent';
-  note.textContent='この技を閃くには「'+requiredDomain(id)+'」の能力領域が必要です。';
+  note.textContent='この技を閃くには「'+requiredDomain(id)+'」の特殊能力が必要です。';
   $('sheet').append(note)
  }else if(known){
   const b=skill(id,'この技を選ぶ');b.className='gold';b.id='sparkUse';$('sheet').append(b)
@@ -1637,7 +1784,7 @@ function renderCommands(){
   const ordered=[...known].reverse().concat(ids.filter(id=>!known.includes(id)));
   show(2,...ordered.map(id=>{
    const learned=known.includes(id);
-   const b=command((learned?'✦ ':'')+id,learned?'習得済み · 技を見る':requiredDomain(id)?'要・'+requiredDomain(id)+'領域':discoveries[id]()[0],()=>sparkDetails(id));
+   const b=command((learned?'✦ ':'')+id,learned?'習得済み · 技を見る':requiredDomain(id)?'要・'+requiredDomain(id)+'の特殊能力':discoveries[id]()[0],()=>sparkDetails(id));
    b.classList.toggle('unlocked',learned);return b
   }))
  }
@@ -2195,19 +2342,87 @@ const domainTips=[
  '水たまりを凍らせ、敵の進路に氷を作れる。',
  '壁を背にした敵を押し、衝突を狙える。'
 ];
-function freeBuild(){return {main:'staff',off:'',armor:0,name:'アリア',job:'冒険者',look:0,a:Array(11).fill(3),d:[0],kept:''}}
+function freeBuild(){return {skills:skillLevels(),main:'staff',off:'',armor:0,name:'アリア',job:'冒険者',look:0,a:Array(11).fill(3),d:[0],kept:''}}
 const remaining=()=>55-draft.a.reduce((n,v)=>n+v,0);
 function changeStat(i,value){
  draft.a[i]=clamp(value,1,Math.min(10,draft.a[i]+remaining()));
  updateBuild()
 }
+function setupConfig(){
+ for(const button of document.querySelectorAll('[data-config]')){
+  const dialog=$(button.dataset.config);
+  const actions=document.createElement('div');
+  actions.className='configActions';
+  actions.innerHTML='<button>キャンセル</button><button class="gold">決定</button>';
+  dialog.append(actions);
+  let before;
+  button.onclick=()=>{
+   before=structuredClone(draft);
+   dialog.showModal();
+   dialog.querySelector('.configScroll').scrollTop=0
+  };
+  function close(accept){
+   if(!accept){draft=before;updateBuild()}
+   dialog.close()
+  }
+  actions.firstChild.onclick=()=>close(false);
+  actions.lastChild.onclick=()=>close(true);
+  dialog.oncancel=e=>{e.preventDefault();close(false)};
+ }
+ for(const [category,items] of Object.entries(skillGroups)){
+  const heading=document.createElement('h4');
+  heading.textContent=category;$('skillList').append(heading);
+  for(const [n,desc] of Object.entries(items)){
+   const row=document.createElement('div');
+   row.className='attr';row.dataset.skill=n;
+   row.innerHTML='<div><b>'+n+'</b><em></em><small>'+desc+'</small></div><button aria-label="'+n+'を下げる">−</button><output aria-label="'+n+'のレベル"></output><button aria-label="'+n+'を上げる">＋</button>';
+   const [minus,plus]=row.querySelectorAll('button');
+   minus.onclick=()=>{if(draft.skills[n]>0){draft.skills[n]--;updateBuild()}};
+   plus.onclick=()=>{if(draft.skills[n]<5&&skillPoints(draft.skills)>0){draft.skills[n]++;updateBuild()}};
+   $('skillList').append(row)
+  }
+ }
+ $('clearSkills').onclick=()=>{draft.skills=skillLevels();updateBuild()};
+ $('autoSkills').onclick=()=>{
+  const index=model??presets.findIndex(([job])=>job===draft.job);
+  const target=skillLevels(skillPresets[index]||generalist);
+  while(skillPoints(draft.skills)>0){
+   const gaps=skillNames.map(n=>target[n]-draft.skills[n]);
+   draft.skills[skillNames[gaps.indexOf(Math.max(...gaps))]]++
+  }
+  updateBuild()
+ }
+}
+function renderConfig(free,points,domain,tech){
+ const top=(labels,levels,unit)=>labels.map((label,i)=>[label,levels[i]])
+  .filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,v])=>n+unit+v).join(' ・ ');
+ set('attrText',top(statCodes,draft.a,' '));
+ set('skillText',top(skillNames,skillNames.map(n=>draft.skills[n]),' Lv')||'格闘・武器・知識など全24種');
+ set('attrBudget',free?'残り '+free+' pt':'55 / 55 pt');
+ set('skillBudget',points?'残り '+points+' pt':'20 / 20 pt');
+ set('powerName',styles[domain]);
+ set('powerText','初期技　'+tech);
+ set('statPreview','HP '+maxHP(draft.a)+'　EP '+maxEP(draft.a)+'　移動 '+move(draft.a)+' m　射程 '+skillRange(draft.a)+' m');
+ $('skillLeft').innerHTML='残り <b>'+points+'</b> pt';
+ $('skillLeft').classList.toggle('done',points===0);
+ $('autoSkills').disabled=!points;$('clearSkills').disabled=points===20;
+ for(const row of $('skillList').querySelectorAll('[data-skill]')){
+  const level=draft.skills[row.dataset.skill], [minus,plus]=row.querySelectorAll('button');
+  row.classList.toggle('trained',level>0);
+  row.querySelector('em').textContent=skillRanks[level];
+  row.querySelector('output').value=level;
+  minus.disabled=level===0;plus.disabled=level===5||!points
+ }
+}
 function setupEditor(){
+ setupConfig();
  gearSetup();Object.assign(build,equipConfig(build));
  for(const [i,n] of lookNames.entries()){
   const button=document.createElement('button');button.setAttribute('aria-label',n);button.title=n;
   const img=new Image();img.alt='';button.append(img);button.onclick=()=>{draft.look=i;showLook()};$('faces').append(button)
  }
- names.forEach((n,i)=>{
+ names.forEach((name,i)=>{
+  const n=statCodes[i]+'（'+name+'）';
   const row=document.createElement('div');row.className='attr';
   row.innerHTML='<div><b>'+n+'</b><small>'+statNotes[i]+'</small></div><input type="range" min="1" max="10" step="1" aria-label="'+n+'"><button aria-label="'+n+'を下げる">−</button><output></output><button aria-label="'+n+'を上げる">＋</button>';
   const [minus,plus]=row.querySelectorAll('button');
@@ -2234,7 +2449,8 @@ function setupEditor(){
   next.name=presets.some(p=>p[0]===draft.name)&&draft.name===draft.job?next.job:draft.name;fillBuild(next,id)
  };
  $('auto').onclick=()=>{
-  const base=model<0?Array(11).fill(5):presets[model][1];
+  const id=model??presets.findIndex(([job])=>job===draft.job);
+  const base=id<0?Array(11).fill(5):presets[id][1];
   while(remaining()>0){
    const gaps=base.map((v,j)=>v-draft.a[j]);
    draft.a[gaps.indexOf(Math.max(...gaps))]++
@@ -2286,17 +2502,18 @@ function updateBuild(){
  [...$('elements').children].forEach((el,i)=>{
   el.setAttribute('aria-checked',String(i===domain));el.tabIndex=i===domain?0:-1
  });
- const [tech,ap,ep,desc]=db['g'+domain];
+ const [tech,ap,ep,desc]=db['g'+domain],points=skillPoints(draft.skills);
+ renderConfig(free,points,domain,tech);
  $('techniques').innerHTML='<div><div class="spread"><b>'+tech+'</b><small>'+ap+' AP · '+ep+' EP</small></div><p>'+desc+'</p><p class="domainTip">'+domainTips[domain]+'</p></div>';
  $('previousDomains').hidden=!previousDomains||model!==null;
- if(previousDomains&&model===null)set('previousDomains','以前の領域は「'+previousDomains.map(i=>styles[i]).join('・')+'」。今回は「'+styles[domain]+'」で開始します。');
+ if(previousDomains&&model===null)set('previousDomains','以前の特殊能力は「'+previousDomains.map(i=>styles[i]).join('・')+'」。今回は「'+styles[domain]+'」で開始します。');
  const stats=[['HP',maxHP(a)],['EP',maxEP(a)],['移動',move(a)+' m'],['技の射程',skillRange(a)+' m'],physicalStat,['EP回復','+'+recovery(a)],['ダメージ軽減',mitigation(a)+draft.armor+([draft.main,draft.off].includes('shield')?2:0)],['投擲距離',throwRange(a)+' m']];
  $('summary').innerHTML=stats.map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b></div>').join('');
  const weight=a[0]+1;
  set("liveVitals","HP "+maxHP(a)+"　EP "+maxEP(a)+"　移動 "+move(a)+"m");
  set('carryNote','手で持てる重量 '+weight+'　｜　'+(weight>=8?'岩まで運べる':weight>=7?'鉄箱を運べる':weight>=4?'油樽を運べる':'木箱は筋力2から'));
- const issue=!draft.name.trim()?'名前を入力してください':!draft.job.trim()?'職業名を入力してください':draft.d.length!==1||!validDomain(domain)?'能力領域を1つ選んでください':free?'残り'+free+' pt を配分':'';
- const note=build.kept?(sameBuild()?'継承技　'+build.kept:'構成を変えると継承技を失います'):'';
+ const issue=!draft.name.trim()?'名前を入力してください':!draft.job.trim()?'職業名を入力してください':draft.d.length!==1||!validDomain(domain)?'特殊能力を1つ選んでください':free?'能力値をあと'+free+' pt 配分':points?'技能をあと'+points+' pt 配分':'';
+ const note=build.kept?(sameBuild()?'継承技　'+build.kept:'この変更で継承技を失います'):'';
  set('advice',issue||[note,inBattle?'開始すると今の戦闘をリセットします':staffTrial?'演習用の保存枠を使います':'このブラウザに構成を保存します'].filter(Boolean).join('\n'));
  $('start').disabled=!!issue
 }
@@ -2317,7 +2534,7 @@ function finish(){
  if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
  $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>自由作成では各能力値が3で始まります。残り22ポイントをバーや＋／−で振り分けます。合計は55、各能力値は1〜10です。</p><p>自動配分は、すでに振った分を残し、選んだ職業の配分に近づけます。自由作成なら均等に配分します。プリセットを選ぶと、名前を残して能力値・領域・職業・立ち絵が切り替わります。</p><p>職業に関係なく左右の装備と防具を選べます。立ち絵は固定です。近接演習ならすぐに拳と武器を比較できます。</p><p>最初の能力領域は1つです。別の領域を選ぶと、初期技も切り替わります。立ち絵と職業名は自由に変更できます。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「能力値」「技能」「特殊能力」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・立ち絵・職業名が切り替わります。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や装備、立ち絵は自由に変えられます。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
 $('gear').onclick=armory;$('clearPlan').onclick=()=>choose('move');
