@@ -682,7 +682,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.15</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.16</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -1680,8 +1680,14 @@ function renderJourney(){
  const moving=mode==='move'&&s.ap>0&&!s.over;
  canvas.classList.toggle('moving',moving);
  const basic=mode==='attack'&&current?.basic&&!s.over;
- $('tip').classList.toggle('moving',moving||!!basic);
- set('clearPlan',moving||basic?'取消':'選び直す');
+ const guarding=mode==='guard'&&!sequence&&!s.over;
+ $('tip').classList.toggle('moving',moving||!!basic||guarding);
+ if(guarding){
+  $('clearPlan').hidden=false;
+  set('ok','防御を実行');
+  set('prompt',db.guard[3])
+ }
+ set('clearPlan',moving||basic||guarding?'取消':'選び直す');
  if(basic){
   set('ok','攻撃を実行');
   $('math').hidden=true;
@@ -1814,9 +1820,11 @@ function sparkDetails(id){
   $('sheet').append(note)
  }else if(known){
   const b=skill(id,'この技を選ぶ');b.className='gold';b.id='sparkUse';$('sheet').append(b)
+ }else if(id==='受け流し'){
+  const b=skill('guard','防御を選ぶ');b.id='sparkUse';$('sheet').append(b)
  }else{
   const [tab,sub]=({
-   '二連斬り':['free'],'受け流し':['basic','防御'],'投擲術':['basic','利用'],
+   '二連斬り':['free'],'投擲術':['basic','利用'],
    '衝撃破砕':['basic','利用'],'追撃':['free'],'重力落石':['free']
   })[id]||['learned'];
   const b=command((sub|| (tab==='free'?'フリーアクション':'習得アクション'))+'を開く','',()=>{
@@ -1826,7 +1834,7 @@ function sparkDetails(id){
  }
 }
 function openFamily(next,sub=''){
- if(mode==='move'||current?.basic)choose('idle');
+ if(mode==='move'||mode==='guard'&&!sequence||current?.basic)choose('idle');
  family=next;category=sub;renderCommands();
  if(!family)return;
  const box=$('choices').getBoundingClientRect();
@@ -1852,12 +1860,16 @@ function renderCommands(){
  const powers=()=>build.d.map(i=>skill('g'+i));
  if(family==='basic'){
   for(const b of $('categories').children){
+   if(b.dataset.skill==='guard'){
+    b.disabled=s.guard||s.ap<cost('guard');
+    b.title=s.guard?'防御中':db.guard[3];
+    continue
+   }
    if(b.matches('[data-destination],[data-basic-attack]')){b.disabled=!s.ap;continue}
    b.classList.toggle('on',b.textContent===category);b.setAttribute('aria-expanded',b.textContent===category)
   }
   switch(category){
 
-   case '防御':show(2,skill('guard','身を守る'),command('装備・防具',s.ally?'盾でかばう':'持ち替え',armory));break;
    case '利用':show(3,skill('carry','投げる・置く'),command('掴む・押す','接触する',attack(3)),command('持ち物','拾う・装備',armory));break
   }
  }else if(family==='learned'){
@@ -1881,13 +1893,14 @@ for(const b of families)b.onclick=()=>{
  openFamily(family===next?'':next)
 };
 for(const name of ['移動','攻撃','防御','利用']){
- const direct=name==='移動'||name==='攻撃';
+ const direct=name!=='利用';
  const b=command(name,'',direct?()=>{
   if(name==='攻撃')return basicAttack();
-  choose('move');canvas.focus({preventScroll:true})
+  choose(name==='防御'?'guard':'move');canvas.focus({preventScroll:true})
  }:()=>openFamily('basic',category===name?'':name));
  if(name==='移動')b.dataset.destination='';
  else if(name==='攻撃')b.dataset.basicAttack='';
+ else if(name==='防御')b.dataset.skill='guard';
  else b.setAttribute('aria-controls','options');
  $('categories').append(b)
 }
@@ -2394,7 +2407,7 @@ function setupTable(){
  // Keyboard aim follows the view; Tab still moves among the action controls.
  canvas.addEventListener('keydown',e=>{
   const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-  if(e.key==='Escape'){choose(mode==='move'||current?.basic?'idle':mode);return}
+  if(e.key==='Escape'){choose(mode==='move'||mode==='guard'&&!sequence||current?.basic?'idle':mode);return}
   if(e.key==='Enter'){if(target)perform();else if(shown.length)tap(shown[0]);return}
   if(e.key===' '&&shown.length){e.preventDefault();tap(shown[(shown.indexOf(target)+1)%shown.length]);return}
   if(!Object.hasOwn(dirs,e.key))return;
@@ -2742,7 +2755,7 @@ function finish(){
  if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
  $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。EP不足なら2 APで歩ける経路を自動で選びます。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤い円が射程です。敵の攻撃予告は薄く表示されます。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションの「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。EP不足なら2 APで歩ける経路を自動で選びます。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤い円が射程です。敵の攻撃予告は薄く表示されます。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションの「防御」は自分が対象です。持ち替えや「味方をかばう」は「装備」から選べます。習得アクションには領域技と覚えた技が並びます。フリーアクションの「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
 $('gear').onclick=armory;$('clearPlan').onclick=()=>choose('idle');
