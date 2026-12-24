@@ -398,25 +398,9 @@ main>section{min-width:0}
  #families,#categories,#options{gap:4px}
  #options small{font-size:10px}
 }
-#travel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
-#paths{display:flex;gap:5px}
-.itinerary{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;min-height:44px;border:1px solid #405765;border-radius:6px;background:#172734;font-size:13px;color:#deebef;line-height:1.45;text-align:center}
-.itinerary span{font-size:12px;color:#a7d8e8;white-space:nowrap}
-.itinerary small{font-size:11px;font-variant-numeric:tabular-nums;color:#bfccd4}
-.itinerary[aria-pressed=true],div.itinerary{border-color:#d2b275;color:#ffe1a2;background:#302d27}
-.itinerary[aria-pressed=true] b:before{content:"✓ ";color:#efce8c}
-#paths .itinerary:only-child{flex-direction:row;gap:2px 12px;flex-wrap:wrap}
-#travelCancel{padding:7px;min-height:40px;font-size:12px}
-@media(max-width:1150px){
- .itinerary{font-size:12px}
- .itinerary span{font-size:11px}
-}
-@media(max-width:770px){#travel{padding:5px 0 2px}}
-@media(max-width:360px){
- .itinerary{font-size:11px}
- #paths{gap:3px}
- #travelCancel{padding:4px}
-}
+#map.moving:not(:active){cursor:crosshair}
+#tip.moving{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center}
+#tip.moving #clearPlan{grid-column:2;grid-row:1/3;margin:0;min-height:36px;padding:5px 10px}
 /* Character setup and its editors */
 #creator{width:min(1050px,96%)}
 .buildGrid{grid-template-columns:minmax(310px,2fr) minmax(0,3fr)}
@@ -666,10 +650,6 @@ body:has(.config[open]){overflow:hidden}
 <div class="spread"><h2>廃墟の闘技場 <small>20 m × 15 m</small></h2><span id="round"></span></div>
 <div id="arena"><canvas id="map" width="960" height="810" tabindex="0" aria-label="廃墟の闘技場、20メートル×15メートル。矢印で移動先を選択、スペースで対象を切替、Enterで実行"></canvas><div id="flash" role="status"></div></div>
 <div id="bar" aria-label="視点の操作"><button id="leftCam" aria-label="左に回転">↶</button><button id="rightCam" aria-label="右に回転">↷</button><button id="out" aria-label="縮小">−</button><button id="in" aria-label="拡大">＋</button><button class="textbtn" id="topCam">真上</button><button class="textbtn" id="panCam" aria-pressed="false">平行移動</button><button class="textbtn" id="homeCam">視点リセット</button><span>左ドラッグで移動・右ドラッグで回転</span></div><div id="info"></div>
-<div id="travel" hidden>
- <div id="paths" role="group" aria-label="移動経路と消費量" aria-live="polite"></div>
- <button id="travelCancel" aria-label="移動を取り消す">取消</button>
-</div>
 </section>
 <section class="panel">
 <div id="opposition"><button id="leader" class="fighter"><span class="mug" id="foeImage"></span><div id="enemy"></div></button><div id="intent"></div><div id="squad"></div></div>
@@ -702,7 +682,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.13</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.14</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -1165,7 +1145,7 @@ function armory(){
    $('sheet').close();
 
    t.fn();s.ap-=t.ap;cleanup();log(t.name+' ｜ '+t.ap+' AP');
-   s.debug.unshift({turn:s.turn,act:t.name,ap:t.ap,hands:gearStatus()});choose('move')
+   s.debug.unshift({turn:s.turn,act:t.name,ap:t.ap,hands:gearStatus()});choose('idle')
   };
   $('tasks').append(b)
  }
@@ -1272,7 +1252,7 @@ function perform(){
  for(const key of keys){
   const x=catalogue().find(c=>c.key===key);
   if(!readyStep(x,u)||!prepareSteps([key],u)){
-   log('コンボ中断 ｜ 対象・距離・姿勢・消費を再確認。未実行分は消費しません。');choose('move');return
+   log('コンボ中断 ｜ 対象・距離・姿勢・消費を再確認。未実行分は消費しません。');choose('idle');return
   }
   run();if(s.over)return
  }
@@ -1372,7 +1352,7 @@ function reset(){
  }).flatMap(([k,coords])=>coords.map(i=>({i,k,hp:objects[k][2]}))),
  known:build.kept?[build.kept]:[],uses:{},hits:0,blocks:0,log:[],debug:[],bonus:false,over:false};
  initActs();
- log('撃破目標は鉄鎧の騎士団長。槍兵3体が接近中。');predict();choose('move')
+ log('撃破目標は鉄鎧の騎士団長。槍兵3体が接近中。');predict();choose('idle')
 }
 function predict(){for(const u of living()){
  u.facing=Math.atan2(s.p[1]-u.p[1],s.p[0]-u.p[0]);intent(u)
@@ -1466,7 +1446,7 @@ function endTurn(){
   if(check())return;
   u.wet=Math.max(0,u.wet-1)
  }
- s.exposed=false;s.shieldSpent=false;s.cover=false;cleanup();s.guard=false;s.turn++;s.ap=3;s.ep=Math.min(maxEP(),s.ep+recovery());predict();choose('move')
+ s.exposed=false;s.shieldSpent=false;s.cover=false;cleanup();s.guard=false;s.turn++;s.ap=3;s.ep=Math.min(maxEP(),s.ep+recovery());predict();choose('idle')
 }
 function hurt(n,u){
  let reduced=Math.max(1,Math.floor(n*(s.exposed?1.2:1))-protect());s.exposed=false;
@@ -1477,6 +1457,7 @@ function hurt(n,u){
  s.hp=Math.max(0,s.hp-reduced);log(u.name+' から '+(s.guard?'防御成功。':'')+reduced+' ダメージを受けた。')
 }
 const db={
+ idle:['行動を選択',0,0,'基本アクションから移動や攻撃を選べます。'],
 
  move:['移動',1,0,'行き先を指定すると、距離と障害物に合わせて経路を提案。岩・石柱・箱を選ぶと登れます。'],attack:['攻撃',1,0,'近くの敵か物体を選ぶ。'],guard:['防御',1,0,'このターンの被ダメージを75%軽減。'],
  carry:['投げる・置く',2,0,'近くの物体を選び、次に敵か空いた場所を選ぶ。'],
@@ -1498,6 +1479,7 @@ function cargo(i){
  return (mode!=='g1'&&recipe!=='磁力'||metal(o))&&dist(i,s.p)<=(magic?reach():2)&&objects[o.k][1]<=(magic?stat(7)+3:stat(0)+1)
 }
 function range(){
+ if(mode==='idle')return 0;
  if(mode==='attack'&&current)return shortReach(current);
 
  if(hauling()){
@@ -1511,7 +1493,7 @@ function range(){
  return skillRange()
 }
 function legal(i){
- if(!i||!inside(i))return false;
+ if(mode==='idle'||!i||!inside(i))return false;
  if(mode==='move')return journeys(i).routes.length>0;
  if(dist(from||s.p,i)>range()+EPS)return false;
  if(mode==='attack')return !!current&&!invalid(current,i);
@@ -1597,7 +1579,7 @@ function preview(i){
  }
 }
 // A destination is intent only. Preview and commit share the same solver.
-let routeChoice='',moveNotice='',detour=null;
+let moveNotice='',detour=null,movePointer=null;
 const perch=o=>o&&['pillar','rock','box','iron'].includes(o.k);
 const journeyPrice=r=>r.ap+' AP'+(r.ep?' · '+r.ep+' EP':'');
 const runEnergy=n=>2*Math.ceil((n-EPS)/2);
@@ -1665,11 +1647,12 @@ function journeys(i){
  return {routes:usable}
 }
 function movementPlan(i){
- const {routes}=journeys(i),r=routes.find(x=>x.id===routeChoice)||(!routeChoice&&routes[0]);
+ // Prefer the first affordable route: jump, short walk, run, then long walk.
+ const [r]=journeys(i).routes;
  if(!r)return null;
  const {path,length,name,top,id}=r;
  const approach=length>0?'　'+meters(length):'';
- return {...r,routes,desc:name+approach,run(){
+ return {...r,desc:name+approach,run(){
   s.down=false;
   if(id==='jump'||top||id==='stand'){
    s.runup=false;s.p=path.at(-1);s.top=top||null
@@ -1678,57 +1661,28 @@ function movementPlan(i){
 }
 function pickDestination(i){
  const {routes,reason,blocked}=journeys(i);
- family=category='';routeChoice='';detour=blocked||null;moveNotice=reason||'';
+ family=category='';movePointer=null;detour=blocked||null;moveNotice=reason||'';
  target=routes.length?i:null;
  render()
 }
-const compactTravel=matchMedia('(max-width:770px)');
-function placeTravel(){
- const anchor=compactTravel.matches?$('info'):$('tip');
- anchor.before($('travel'))
-}
-compactTravel.addEventListener('change',placeTravel);
-placeTravel();
 function renderJourney(){
- const panel=$('travel'),moving=mode==='move'&&s.ap&&!s.over;
- panel.hidden=!moving||!plan;
- $('info').hidden=!panel.hidden;
+ const moving=mode==='move'&&s.ap>0&&!s.over;
+ canvas.classList.toggle('moving',moving);
+ $('tip').classList.toggle('moving',moving);
+ set('clearPlan',moving?'取消':'選び直す');
  if(!moving)return;
+ $('clearPlan').hidden=false;
  const reach=travelRange();
+ set('ok','移動を実行');
  if(!plan){
-  set('title','移動　'+(reach?'最大 '+meters(reach):'起き上がる'));
-  if(moveNotice){set('prompt',moveNotice);set('info',moveNotice)}
-  else if(!s.bonus)set('info',s.down?'転倒中 ｜ 足元で起きる・目的地で起きて移動':
-   '行き先を選択　｜　歩行 '+meters(move())+(reach>move()?' ・ 最長 '+meters(reach):''));
+  set('title',reach?'移動　最大 '+meters(reach):'起き上がる');
+  set('prompt',moveNotice||(s.down?'足元で起き上がるか、移動先を選択。':'地面を選んで移動。岩や箱を選ぶと登れます。'));
+  if(!s.bonus)set('info','移動先の円　｜　水色は移動可能・赤は移動不可');
   return
  }
- const r=plan,choices=$('paths');
- const summary=r.name+(r.length?'　'+meters(r.length):'');
- set('title',summary);
- set('prompt','消費 '+journeyPrice(r)+'　→　残り '+(s.ap-r.ap)+' AP ・ '+(s.ep-r.ep)+' EP');
- set('ok','移動を実行');
- $('paths').setAttribute('aria-label',r.routes.length>1?'経路を選択':'移動予定');
- choices.replaceChildren(...r.routes.map((option,index)=>{
-  const label=option.name;
-  const only=r.routes.length===1;
-  const b=document.createElement(only?'div':'button');
-  b.className='itinerary';
-  if(!only){
-   b.setAttribute('aria-pressed',option.id===r.id);
-   b.onclick=()=>{
-    routeChoice=option.id;render();
-    $('paths').children[index]?.focus({preventScroll:true})
-   }
-  }
-  const text=document.createElement('b'),price=document.createElement('span');
-  text.textContent=label;price.textContent=journeyPrice(option);
-  b.append(text);
-  if(option.length){
-   const distance=document.createElement('small');
-   distance.textContent=meters(option.length);b.append(distance)
-  }
-  b.append(price);return b
- }))
+ set('title',plan.desc);
+ set('prompt','消費 '+journeyPrice(plan)+'　→　残り '+(s.ap-plan.ap)+' AP ・ '+(s.ep-plan.ep)+' EP');
+ if(!s.bonus)set('info','別の地点を選ぶと移動先を変更できます。')
 }
 
 function choose(id){
@@ -1737,9 +1691,9 @@ function choose(id){
  sequence=null;
  if(id==='attack'&&!current)return menuAttack();
  if(id!=='attack')current=null;
- detour=null;moveNotice=routeChoice='';mode=id;target=null;from=null;
+ detour=movePointer=null;moveNotice='';mode=id;target=null;from=null;
  if(!['throw','drop','place'].includes(id))recipe='';
- if(id!=='move'&&id!=='guard'&&id!=='受け流し')target=autoTarget();
+ if(id!=='idle'&&id!=='move'&&id!=='guard'&&id!=='受け流し')target=autoTarget();
  if(['guard','受け流し'].includes(id)&&legal(s.p))target=s.p;
  render()
  if(fromMenu&&!target&&s.ap&&matchMedia('(max-width:770px)').matches&&$('arena').getBoundingClientRect().top<0){
@@ -1749,7 +1703,11 @@ function choose(id){
 function tap(i){
  if(sequence){set('prompt','コンボの対象は固定です。変更は「選び直す」から。');return}
  if(s.over)return;
- if(!s.ap){inspect(i);return}
+ if(!s.ap||mode==='idle'){
+  const u=enemyAt(i);
+  if(u&&s.ap)focusEnemy(u);else inspect(i);
+  return
+ }
  if(mode==='move')return pickDestination(i);
  detour=null;
  if(!legal(i)){
@@ -1788,10 +1746,10 @@ function run(){
  plan.run();if(mode!=='move')s.runup=false;cleanup();s.uses[mode]=(s.uses[mode]||0)+1;
  if(stun&&mode!=='追撃')learn('追撃');
 
- if(!check())choose('move')
+ if(!check())choose('idle')
 }
 function meter(name,val,max,c){return '<div><div class="spread"><b>'+name+'</b><small>'+val+' / '+max+'</small></div><div class="meter"><i style="width:'+100*val/max+'%;background:'+c+'"></i></div></div>'}
-// Browsing a family never changes the pending action or pays its cost.
+// Switching action families exits movement without spending resources.
 const families=[...$('families').children];
 let family='',category='';
 const strikeGoal=()=>Math.max(2,4-Math.floor(stat(3)/3));
@@ -1851,6 +1809,7 @@ function sparkDetails(id){
  }
 }
 function openFamily(next,sub=''){
+ if(mode==='move')choose('idle');
  family=next;category=sub;renderCommands();
  if(!family)return;
  const box=$('choices').getBoundingClientRect();
@@ -1914,7 +1873,6 @@ for(const name of ['移動','攻撃','防御','利用']){
  else b.setAttribute('aria-controls','options');
  $('categories').append(b)
 }
-$('travelCancel').onclick=()=>choose('move');
 $('commands').onkeydown=e=>{
  if(e.key==='Escape'&&family){
   const root=families.find(b=>b.dataset.family===family);
@@ -1932,7 +1890,7 @@ function focusEnemy(u){
  if(s.over||!u.hp)return;
  s.focus=u.id;
  if(mode!=='move'&&legal(u.p)){tap(u.p);return}
- if(mode!=='guard'&&mode!=='受け流し'){target=null;detour=null;moveNotice=routeChoice=''}
+ if(mode!=='guard'&&mode!=='受け流し'){target=null;detour=null;moveNotice=''}
  render();inspect(u.p);
  if(mode!=='move'&&s.ap&&(!hauling()||from)&&range()>0&&!legal(u.p))set('prompt',u.name+' は現在の対象にできません。')
 }
@@ -1958,19 +1916,19 @@ function render(){
  $('vitals').innerHTML=meter('HP',s.hp,maxHP(),'#62c8ae')+meter('EP',s.ep,maxEP(),'#7eb8ec');
  renderCommands();
  const active=!s.over&&s.ap>0;
- const allowed=active&&mode!=='move'?[s.p,...positions(),...s.items.map(o=>o.i)].filter(i=>legal(i)):[];
+ const allowed=active&&mode!=='idle'&&mode!=='move'?[s.p,...positions(),...s.items.map(o=>o.i)].filter(i=>legal(i)):[];
  plan=!active||target===null?null:preview(target);
  const distance=range()?'　'+meters(range()):'';
- set('title',s.over?'戦闘終了':!s.ap?'行動完了':db[mode][0]+'　'+cost(mode)+' AP'+(db[mode][2]?' / '+db[mode][2]+' EP':'')+distance);
- let hint=s.turn===1&&mode==='move'&&s.ap===3?'行き先を指定して赤い帯を避けよう。箱を選ぶと登り、向こう側を選ぶと跳び越えます。':db[mode][3];
- if(s.training&&s.turn===1&&mode==='move')hint='基本アクションの「攻撃」で槍兵1と接近戦。フリーアクションでコンボも試せます。';
+ set('title',s.over?'戦闘終了':!s.ap?'行動完了':mode==='idle'?'行動を選択':db[mode][0]+'　'+cost(mode)+' AP'+(db[mode][2]?' / '+db[mode][2]+' EP':'')+distance);
+ let hint=db[mode][3];
+ if(s.training&&s.turn===1&&mode==='idle')hint='基本アクションの「攻撃」で槍兵1と接近戦。';
  if((mode==='carry'||recipe==='手'&&hauling())&&!freeHand(0)&&!freeHand(1))hint='装備から片手を空けてください。';
- if(s.down&&mode==='move')hint='転倒中。移動先を選ぶと起き上がりを含めて計算します。足元で起き上がるだけなら1 AP。';
+
  if(from)hint=mode==='place'?'置きたい地点を指定。':'投げる地点か敵を選択。';
  const ground=mode==='move'||current?.id==='toss'||from||mode==='g5'||mode==='g6'&&s.water.length||mode==='g4'&&s.oil.length;
- set('prompt',s.over?(s.hp?'勝利！':'敗北…'):!s.ap?'ターンを終了して敵の行動へ。':plan?plan.desc+'。実行で確定。':!allowed.length&&!ground?hint+' 今は対象がありません。':hint);
+ set('prompt',s.over?(s.hp?'勝利！':'敗北…'):!s.ap?'ターンを終了して敵の行動へ。':plan?plan.desc+'。実行で確定。':mode!=='idle'&&!allowed.length&&!ground?hint+' 今は対象がありません。':hint);
  $('ok').disabled=!plan||s.over||s.ap<cost(mode)||s.ep<db[mode][2];$('end').disabled=s.over;
- set('info',s.bonus?'✦ '+s.bonus+' を習得！ 今ターン初回は最低1 APまで軽減':(active?db[mode][0]+distance+'　｜　':'')+(s.over?'戦闘終了':'最寄りの敵 '+meters(dist(s.p,nearest(s.p).p))+'　｜　赤は危険範囲'));
+ set('info',s.bonus?'✦ '+s.bonus+' を習得！ 今ターン初回は最低1 APまで軽減':(active&&mode!=='idle'?db[mode][0]+distance+'　｜　':'')+(s.over?'戦闘終了':'最寄りの敵 '+meters(dist(s.p,nearest(s.p).p))+'　｜　赤は危険範囲'));
  $('history').replaceChildren(...s.log.map(([n,t,l])=>{let d=document.createElement('div');d.className=l?'learn':'';d.textContent='T'+n+'　'+t;return d}));$('history').scrollTop=0;
  renderGear();renderJourney();
  if(sequence){
@@ -2122,10 +2080,7 @@ function paint(allowed){
  const active=s.ap>0&&!s.over,origin=from||s.p;
  if(!s.over&&!target&&s.enemies[s.focus]?.hp)disc(s.enemies[s.focus].p,.64,'#ffea8945','#ffeb9b',2);
  if(active&&range()){
-  if(mode==='move'&&range()>move()){
-   disc(origin,range(),'#00899326','#6dbfcad9',1.4);
-   g.setLineDash([5,4]);disc(origin,move(),'#0068964a','#abf9ff',1.7);g.setLineDash([])
-  }else disc(origin,range(),'#00689645','#83f2ff',1.6);
+  disc(origin,range(),'#00689639','#83f2ff',1.6);
   if(mode==='move'||from){
    const r=from?radius(obj(from)):BODY;
    g.save();shape(project(ring(...origin,range(),72)),null);g.clip();
@@ -2271,6 +2226,20 @@ function paint(allowed){
   g.beginPath();g.arc(px,py,4,0,2*Math.PI);g.fillStyle='#fff4bf';g.fill();g.strokeStyle='#513610';g.lineWidth=1.2;g.stroke();
   g.restore()
  }
+ // Project the pointer onto the same floor and snap targets as a click.
+ if(active&&mode==='move'&&movePointer){
+  const bounds=canvas.getBoundingClientRect();
+  const a=movePointer.x-bounds.left,b=movePointer.y-bounds.top;
+  const p=toWorld(a,b);
+  if(a>=0&&b>=0&&a<W&&b<H&&p&&inside(p)){
+   const hit=movementHit(a,b,p);
+   const ok=!hit.enemy&&legal(hit.point);
+   const mark=hit.point;
+   disc(mark,BODY,null,'#051922cc',4.6);
+   disc(mark,BODY,ok?'#58edff49':'#fb584b47',ok?'#a6ffff':'#ff8879',2.4);
+   disc(mark,.08,ok?'#deffff':'#ffd1be','#102735',1);
+  }
+ }
  // Place front-row gauges first, lifting those behind to avoid overlap.
  const placed=[];
  for(const bar of hpBars.sort((a,b)=>b.y-a.y)){
@@ -2294,6 +2263,24 @@ function paint(allowed){
   }
  }
 }
+function boardHit(a,b,p){
+  const figure=faceHits.slice().reverse().find(f=>a>=f.lx+f.width*.09&&a<=f.lx+f.width*.91&&b>=f.ty&&b<=f.ty+f.height);
+  const picks=objectHits.map(({i,h})=>{
+   const [x,y,m]=toScreen(i),dy=Math.max(0,Math.abs(b-(y+h)/2)-Math.abs(y-h)/2);
+   return {i,d:Math.hypot(x-a,dy),r:Math.max(10,.51*m)}
+  }).filter(o=>o.d<=o.r).sort((l,r)=>l.d-r.d);
+  const body=p&&[s.p,...positions(),...s.items.map(o=>o.i)].find(q=>dist(q,p)<(obj(q)?radius(obj(q)):BODY));
+  return {figure,body,picks}
+}
+function movementHit(a,b,p){
+ const {figure,body,picks}=boardHit(a,b,p);
+ const enemy=enemyAt(body)||(enemyAt(figure?.i)&&!legal(p)?enemyAt(figure.i):null);
+ if(enemy)return {point:enemy.p,enemy};
+ if(body===s.p)return {point:s.down?s.p:p};
+ if(body)return {point:body};
+ const surface=picks.find(o=>perch(obj(o.i))&&o.d<o.r*.72);
+ return {point:surface?.i||p}
+}
 function setupTable(){
  const stage=$('arena'),pointers=new Map();
  let start=null,dragged=false;
@@ -2315,13 +2302,24 @@ function setupTable(){
  }
  function restart(){start={...measure(),cam:{...camera}}}
  stage.addEventListener('contextmenu',e=>e.preventDefault());
+ function clearPointer(){
+  if(movePointer){movePointer=null;repaint()}
+ }
+ stage.addEventListener('pointerleave',clearPointer);
+ window.addEventListener('blur',clearPointer);
  stage.addEventListener('pointerdown',e=>{
+  clearPointer();
   if((e.button!==0&&e.button!==2)||pointers.size>=2)return;
   stage.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,button:e.button});dragged=pointers.size===2;restart()
  });
  stage.addEventListener('pointermove',e=>{
-  if(!pointers.has(e.pointerId))return;
+  if(!pointers.has(e.pointerId)){
+   if(mode==='move'&&s.ap&&!s.over&&!pointers.size&&!e.buttons&&e.pointerType!=='touch'){
+    movePointer={x:e.clientX,y:e.clientY};repaint()
+   }
+   return
+  }
   const pointer=pointers.get(e.pointerId);pointer.x=e.clientX;pointer.y=e.clientY;
   const m=measure(),dx=m.x-start.x,dy=m.y-start.y,C=start.cam;
   if(!dragged&&Math.hypot(dx,dy)<6)return;
@@ -2342,12 +2340,14 @@ function setupTable(){
   if(dragged||pointer.button!==0||e.type!=='pointerup')return;
   const bounds=canvas.getBoundingClientRect(),a=e.clientX-bounds.left,b=e.clientY-bounds.top;
   const p=toWorld(a,b);
-  const figure=faceHits.slice().reverse().find(f=>a>=f.lx+f.width*.09&&a<=f.lx+f.width*.91&&b>=f.ty&&b<=f.ty+f.height);
-  const ground=mode==='move'||mode==='g5'||from!==null;
-  const picks=objectHits.map(({i,h})=>{
-   const [x,y,m]=toScreen(i),dy=Math.max(0,Math.abs(b-(y+h)/2)-Math.abs(y-h)/2);
-   return {i,d:Math.hypot(x-a,dy),r:Math.max(10,.51*m)}
-  }).filter(o=>o.d<=o.r).sort((l,r)=>l.d-r.d);
+  if(mode==='move'){
+   if(!p||!inside(p))return;
+   const hit=movementHit(a,b,p);
+   if(hit.enemy)return focusEnemy(hit.enemy);
+   return tap(hit.point)
+  }
+  const {figure,body,picks}=boardHit(a,b,p);
+  const ground=mode==='g5'||from!==null;
   if(!ground){
    const hit=picks.find(o=>legal(o.i));
    if(hit)return tap(hit.i);
@@ -2359,14 +2359,6 @@ function setupTable(){
    if(enemyAt(figure?.i))return tap(figure.i)
   }
   if(!p||!inside(p)){if(figure)tap(figure.i);return}
-  const body=[s.p,...positions(),...s.items.map(o=>o.i)].find(q=>dist(q,p)<(obj(q)?radius(obj(q)):BODY));
-  if(mode==='move'&&enemyAt(body))return focusEnemy(enemyAt(body));
-  if(mode==='move'&&enemyAt(figure?.i)&&!legal(p))return focusEnemy(enemyAt(figure.i));
-  if(mode==='move'&&body===s.p)return tap(s.down?s.p:p);
-  if(mode==='move'&&!body){
-   const surface=picks.find(hit=>perch(obj(hit.i))&&hit.d<hit.r*.72);
-   if(surface)return tap(surface.i)
-  }
   if(mode==='g5')return tap(p);
   if(ground)return tap(body||p);
   tap(body||picks[0]?.i||figure?.i||p)
@@ -2374,7 +2366,7 @@ function setupTable(){
  // Keyboard aim follows the view; Tab still moves among the action controls.
  canvas.addEventListener('keydown',e=>{
   const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-  if(e.key==='Escape'){choose(mode);return}
+  if(e.key==='Escape'){choose(mode==='move'?'idle':mode);return}
   if(e.key==='Enter'){if(target)perform();else if(shown.length)tap(shown[0]);return}
   if(e.key===' '&&shown.length){e.preventDefault();tap(shown[(shown.indexOf(target)+1)%shown.length]);return}
   if(!Object.hasOwn(dirs,e.key))return;
@@ -2722,10 +2714,10 @@ function finish(){
  if($('keep'))$('sheet').onclose=()=>{build.kept=$('keep').value;save();$('sheet').onclose=null;if(!saveOK){log('ブラウザ保存は利用できません。');render()}};
  $('retry').onclick=()=>{if($('keep'))build.kept=$('keep').value;$('sheet').close();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。内側の円は歩行1 APの目安です。遠くへは2 APで歩くか、1 APと2 mごとに2 EPを使って走れます。経路が複数あれば、候補を押して選び直せます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。現在は配分と保存ができます。戦闘への効果は開発中です。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選択し、対応する初期技を覚えます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン3 AP、EPは体力に応じて回復します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。EP不足なら2 APで歩ける経路を自動で選びます。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 APです。転倒中は起き上がりに1 APを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」から対象と動作を選び、予測を見て実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>水色の輪は選択できる対象、赤い帯や円は危険範囲です。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションで移動・攻撃・防御・利用を選びます。習得アクションには領域技と覚えた技が並びます。フリーアクションでは言葉やコンボで動作を指定できます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return reset();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
-$('gear').onclick=armory;$('clearPlan').onclick=()=>choose('move');
+$('gear').onclick=armory;$('clearPlan').onclick=()=>choose('idle');
 setupEditor();editor();
 if(staffTrial){
  const example={...preset(0),name:'アリア',job:'杖術士',main:'staff',off:'',look:1,a:[8,3,6,3,6,5,4,8,4,4,4],d:[2]};
