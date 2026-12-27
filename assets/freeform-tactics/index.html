@@ -662,8 +662,8 @@ body:has(.config[open]){overflow:hidden}
 </main>
 <main id="battle" hidden>
 <section>
-<div class="spread"><h2>廃墟の闘技場 <small>20 m × 15 m</small></h2><span id="round"></span></div>
-<div id="arena"><canvas id="map" width="960" height="810" tabindex="0" aria-label="廃墟の闘技場、20メートル×15メートル。矢印で移動先を選択、スペースで対象を切替、Enterで実行"></canvas><div id="flash" role="status"></div></div>
+<div class="spread"><h2>廃墟の闘技場 <small>20 × 15 マス　1マス＝1m</small></h2><span id="round"></span></div>
+<div id="arena"><canvas id="map" width="960" height="810" tabindex="0" aria-label="廃墟の闘技場、20×15マス、1マス1メートル。矢印で移動先を選択、スペースで対象を切替、Enterで実行"></canvas><div id="flash" role="status"></div></div>
 <div id="bar" aria-label="視点の操作"><button id="leftCam" aria-label="左に回転">↶</button><button id="rightCam" aria-label="右に回転">↷</button><button id="out" aria-label="縮小">−</button><button id="in" aria-label="拡大">＋</button><button class="textbtn" id="topCam">真上</button><button class="textbtn" id="panCam" aria-pressed="false">平行移動</button><button class="textbtn" id="homeCam">視点リセット</button><span>左ドラッグで移動・右ドラッグで回転</span></div><div id="info"></div>
 </section>
 <section class="panel">
@@ -697,7 +697,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.18</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.19</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -773,7 +773,7 @@ const coord=p=>p.map(v=>+v.toFixed(3)).join(', ');
 const inside=(p,r=0)=>Math.abs(p[0])+r<=FIELD_W/2+EPS&&Math.abs(p[1])+r<=FIELD_D/2+EPS;
 const covers=(pool,p)=>pool.some(d=>dist(d,p)<=d[2]);
 function squad(){
- return [[-.5,-3],[-5.65,.1],[6.4,1.55],[2.9,-4.35]].map((p,id)=>{
+ return [[-.5,-3],[-5.5,0],[6.5,2],[2.5,-4]].map((p,id)=>{
   const max=id?30:150;
   return {id,p,max,hp:max,name:id?'槍兵 '+id:'鉄鎧の騎士団長',stun:false,wet:0,intent:null}
  })
@@ -790,16 +790,82 @@ const label=i=>i===s.p?build.name:enemyAt(i)?.name??(obj(i)?objects[obj(i).k][0]
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const offset=(a,angle,r)=>[a[0]+Math.cos(angle)*r,a[1]+Math.sin(angle)*r];
 const lengthOf=path=>path.slice(1).reduce((sum,b,j)=>sum+dist(path[j],b),0);
-function trim(path,budget){
- const out=[path[0]];
- for(let b of path.slice(1)){
-  const a=out.at(-1),n=dist(a,b);
-  if(budget<=EPS)break;
-  if(n>=budget){out.push(lerp(a,b,budget/n));break}
-  out.push(b);budget-=n
- }
- return out
+// World coordinates remain metric. Each cell has one canonical center.
+const cells=Array.from({length:FIELD_W*FIELD_D},(_,i)=>[i%FIELD_W-9.5,Math.floor(i/FIELD_W)-7]);
+const cellId=p=>Math.floor(p[0]+10)+20*Math.floor(p[1]+7.5);
+function snap(p){
+ return [Math.max(-9.5,Math.min(9.5,Math.floor(p[0])+.5)),Math.max(-7,Math.min(7,Math.round(p[1])))]
 }
+const cellName=p=>String.fromCharCode(65+Math.floor(p[0]+10))+(8+Math.round(p[1]));
+function pointAt(p){
+ const q=snap(p);
+ return [s.p,...positions(),...s.items.map(o=>o.i)].find(v=>dist(v,q)<EPS)||q
+}
+const elevation=o=>o?(o.k==='pillar'?1.5:o.k==='rock'?.5:1):0;
+const movementTU=d=>Math.ceil(s.walked+d-EPS)-Math.ceil(s.walked-EPS);
+function trim(path,budget){
+ let j=1;
+ for(;j<path.length;j++){budget-=dist(path[j-1],path[j]);if(budget < -EPS)break}
+ return path.slice(0,j)
+}
+// One shortest-path tree per origin, including terminal climb cells.
+// Diagonals cannot cut across corners. Low props can be vaulted straight over.
+function routesFrom(a,player=false){
+ const avoid=new Map(obstacles(a).map(o=>[cellId(o.p),obj(o.p)||true]));
+ const root=cellId(a),costs=new Map([[root,0]]),prev=new Map(),pending=new Set([root]);
+ while(pending.size){
+  let k;for(const v of pending)if(k==null||costs.get(v)<costs.get(k))k=v;
+  pending.delete(k);
+  const [x,z]=cells[k];
+  for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+   if(!inside([x+dx,z+dz],BODY))continue;
+   const diag=dx&&dz;
+   if(diag&&(avoid.has(k+dx)||avoid.has(k+20*dz)))continue;
+   const step=dx+20*dz,j=k+step,block=avoid.get(j);
+   function offer(to,inc,stop=false){
+    const next=costs.get(k)+inc;
+    if(next>(player?move()*2:Infinity)+EPS||next+EPS>=(costs.get(to)??Infinity))return;
+    costs.set(to,next);prev.set(to,k);if(!stop)pending.add(to)
+   }
+   if(!block)offer(j,diag?Math.SQRT2:1);
+   else if(player&&block!==true){
+    if(perch(block))offer(j,diag?Math.SQRT2:1,true);
+    if(!diag&&block.k!=='pillar'&&block!==s.top&&inside([x+dx*2,z+dz*2],BODY)&&!avoid.has(j+step))offer(j+step,2)
+   }
+  }
+ }
+ return {costs,path(k){
+  if(!costs.has(k))return null;
+  const out=[];while(k!==root){out.push(cells[k].slice());k=prev.get(k)}
+  return [a,...out.reverse()]
+ }}
+}
+function approachPath(a,b,range){
+ if(dist(a,b)<=1+EPS)return [a];
+ const tree=routesFrom(a);
+ const candidates=[...tree.costs.keys()].filter(k=>dist(cells[k],b)<=1+EPS&&tree.costs.get(k)<=range+EPS);
+ candidates.sort((i,j)=>tree.costs.get(i)-tree.costs.get(j));
+ return candidates.length?tree.path(candidates[0]):null
+}
+// Resolve continuous impacts before settling on the closest unobstructed cell along the ray.
+function settle(a,end,disks){
+ const q=snap(end);
+ if(dist(q,a)<EPS)return a;
+ if(dist(q,end)<=.711&&freeAt(q,BODY,disks)&&!sweep(a,q,disks).hit)return q;
+ let best=a,error=dist(a,end);
+ for(const p of cells){
+  const d=dist(p,end);
+  if(d>=error-EPS||d>1.42||dist(a,p)>dist(a,end)+.71||!freeAt(p,BODY,disks)||sweep(a,p,disks).hit)continue;
+  best=p.slice();error=d
+ }
+ return best
+}
+function emptyCell(p,skip=null){
+ const blocked=new Set(obstacles(skip).map(o=>cellId(o.p)));
+ const q=cells.filter(v=>!blocked.has(cellId(v))).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+ return q.slice()
+}
+
 function obstacles(skip,body=BODY){
  const disks=s.items.filter(o=>o.i!==skip).map(o=>({p:o.i,r:body+radius(o)}));
  if(s.ally&&(s.ally.hp||s.ally.deadline>=s.turn))disks.push({p:s.ally.p,r:body+BODY});
@@ -831,47 +897,7 @@ function edge(a,b){
  const limit=(p,v,n)=>v?(Math.sign(v)*(n/2-BODY)-p)/v:Infinity;
  return Math.max(0,Math.min(limit(a[0],dx,FIELD_W),limit(a[1],dz,FIELD_D)))
 }
-// Route around inflated footprints. Only obstacle detours use sampled points;
-// destinations stay exactly where the player aimed.
-function route(a,b,limit=Infinity,approach=false){
- if(dist(a,b)>limit+EPS)return null;
- const disks=obstacles(a).filter(d=>!(approach&&d.p===b)&&dist(a,d.p)<=limit+d.r+EPS);
- if(!freeAt(b,BODY,disks))return null;
- const clear=(p,q)=>disks.every(d=>contact(p,q,d.p,d.r-EPS)===Infinity);
- if(clear(a,b))return [a,b];
- const nodes=[a,b],N=20;
- for(const d of disks){
-  const r=(d.r+.001)/Math.cos(Math.PI/N);
-  for(let j=0;j<N;j++){
-   const p=offset(d.p,j*2*Math.PI/N,r);
-   if(dist(a,p)+dist(p,b)<=limit+EPS&&freeAt(p,BODY,disks))nodes.push(p)
-  }
- }
- const cost=nodes.map(()=>Infinity),prev=[],closed=new Set(),estimate=nodes.map(p=>dist(p,b));
- cost[0]=0;
- while(true){
-  let i=-1,best=Infinity;
-  for(let j=0;j<nodes.length;j++)if(!closed.has(j)&&cost[j]+estimate[j]<best){i=j;best=cost[j]+estimate[j]}
-  if(i<0)return null;
-  if(i===1){const path=[];for(;i!==undefined;i=prev[i])path.unshift(nodes[i]);return path}
-  closed.add(i);
-  for(let j=1;j<nodes.length;j++){
-   if(closed.has(j))continue;
-   const n=cost[i]+dist(nodes[i],nodes[j]);
-   if(n<cost[j]&&n+estimate[j]<=limit+EPS&&clear(nodes[i],nodes[j])){cost[j]=n;prev[j]=i}
-  }
- }
-}
-function approachPath(a,b,range){
- const path=route(a,b,range,true);
- if(!path)return null;
- // Stop at the first point within striking distance, even on a curved route.
- for(let j=1;j<path.length;j++){
-  const t=contact(path[j-1],path[j],b,1.06);
-  if(t!==Infinity)return [...path.slice(0,j),lerp(path[j-1],path[j],t)]
- }
- return [a]
-}
+
 function log(t,l=false){s.log.unshift([s.turn,t,l]);s.log.length=Math.min(70,s.log.length)}
 // v0.7 | Physical actions share a resolver across the menu, free input and combos.
 const gearTypes={
@@ -953,13 +979,13 @@ function initActs(){
  if(load.main)s.hands[0]=make(load.main);
  if(heavy(load.main))s.hands[1]=s.hands[0];else if(load.off)s.hands[1]=make(load.off);
  if(training){
-  s.enemies[1].p=[-1.46,3];
+  s.enemies[1].p=[-1.5,3];
   s.focus=1;
-  s.ally={p:[.49,3],hp:35};
-  s.enemies[3].p=[1.82,3.25];
+  s.ally={p:[.5,3],hp:35};
+  s.enemies[3].p=[1.5,3];
   log('近接演習 ｜ 槍兵1は左拳の間合い。槍兵3は緑の味方を狙う。')
  }
- s.items.push({...make('chair'),i:[-.03,3.84]},{...make('staff'),i:[-1.1,3.78]});
+ s.items.push({...make('chair'),i:[.5,4]},{...make('staff'),i:[-1.5,4]});
  for(const o of s.items)o.id??=++s.serial;
  for(const u of s.enemies)Object.assign(u,u.id?{vit:6,siz:5,str:5,armor:0}:{vit:8,siz:8,str:8,armor:2,weak:'打撃',resist:'斬撃'});
  for(const u of s.enemies)u.facing=Math.atan2(s.p[1]-u.p[1],s.p[0]-u.p[0]);
@@ -1018,7 +1044,7 @@ function moves(){
  for(let id of ['grab','push','pull'])for(let h of [0,1])add(id,handName(h),h);
  return list
 }
-const shortReach=a=>a.r===.5?BODY+a.r:a.r;
+const shortReach=a=>a.r===.5?1:a.r;
 function blocked(a){
  const {hand:h,o,id}=a;
  if(s.over)return '戦闘終了';
@@ -1036,7 +1062,7 @@ function blocked(a){
 }
 function invalid(a,p){
  const why=blocked(a);if(why)return why;
- if(!p||!inside(p))return '対象を選択';
+ if(!p||!inside(p)||obj(p)&&obj(p)===s.top)return '対象を選択';
  const u=enemyAt(p),ob=obj(p);
  if(dist(s.p,p)>shortReach(a)+EPS)return '射程外';
  if(p===s.p||!u&&!ob&&a.id!=='toss')return '対象を選択';
@@ -1051,7 +1077,7 @@ function invalid(a,p){
 function displacement(u,id){
  const d=dist(u.p,s.p),dest=lerp(u.p,s.p,(id==='pull'?1:id==='power'?-3:id==='ram'?-2:-1)/d);
  const t=edge(u.p,dest),q=sweep(u.p,lerp(u.p,dest,Math.min(t,1)),obstacles(u.p));
- return {p:q.end,collision:!!q.hit||t<1}
+ return {p:settle(u.p,q.end,obstacles(u.p)),collision:!!q.hit||t<1}
 }
 function physical(a,p){
  const u=enemyAt(p),ob=obj(p),kind=a.id;
@@ -1081,7 +1107,7 @@ function physical(a,p){
   if(kind==='kick')s.exposed=true;
   if(kind==='bash')s.shieldSpent=true;
   if(kind==='chair'&&--a.o.hp<=0){detach(a.o);log('椅子が壊れた。')}
-  if(s.top&&kind!=='toss')s.top=null;
+  
   if(u?.hp){
    if(kind==='grab')s.held={u,hand:a.hand};
    if(kind==='sweep')u.stun=true;
@@ -1100,17 +1126,12 @@ function detach(o){
  s.bag=s.bag.filter(x=>x!==o);s.items=s.items.filter(x=>x!==o)
 }
 function dropGear(o,p){
- const r=radius(o),disks=obstacles(null,r);
- let pos=freeAt(p,r,disks)?p:null;
- for(let rad=.25;!pos&&rad<=2;rad+=.16)for(let j=0;j<16;j++){
-  const q=offset(p,Math.PI/2+j*Math.PI/8,rad);
-  if(freeAt(q,r,disks)){pos=q;break}
- }
- detach(o);o.i=pos||[...p];s.items.push(o)
+ const pos=emptyCell(p);detach(o);o.i=pos;s.items.push(o)
 }
+
 function cleanup(){
  if(s.held&&(!s.held.u.hp||dist(s.p,s.held.u.p)>1+EPS||s.bound[s.held.hand])){s.held=null;log('掴みを解除。')}
- if(s.top&&(!s.items.includes(s.top)||dist(s.top.i,s.p)>1.5))s.top=null;
+ if(s.top&&(!s.items.includes(s.top)||dist(s.top.i,s.p)>EPS))s.top=null;
  if(s.cover&&(!shielding()||dist(s.p,s.ally.p)>1))s.cover=false
 }
 function armory(){
@@ -1144,11 +1165,8 @@ function armory(){
   let path=approachPath(s.p,u.p,Infinity);
   if(path&&path.length>1){
    path=trim(path,move());
-   if(dist(path.at(-1),u.p)<=1.061){
-    const end=lerp(u.p,path.at(-1),.96/dist(path.at(-1),u.p));
-    if(freeAt(end,BODY,obstacles(s.p))&&lengthOf([...path,end])<=move())path.push(end)
-   }
-   add(u.name+'に接近',1,meters(lengthOf(path))+' 移動 → 残り '+meters(dist(path.at(-1),u.p)),()=>walk(path))
+   if(path.length>1)add(u.name+'に接近',movementTU(lengthOf(path)),meters(lengthOf(path))+' 移動 → 残り '+meters(dist(path.at(-1),u.p)),()=>{s.walked+=lengthOf(path);s.field.prep=false;walk(path)})
+
   }
  }
  modal('<div class="spread"><h2>装備と身のこなし</h2><button data-close>閉じる</button></div><b>'+gearStatus()+'</b><p class="dim">残り '+s.ap+' TU　｜　軽減 '+protect()+'　｜　収納 '+(s.bag.map(gearName).join('・')||'なし')+'<br>道具は1 m以内で拾えます。登るときは移動先に岩・石柱・箱を指定。</p><div id="tasks" class="cards"></div>');
@@ -1174,7 +1192,7 @@ function walk(path){
 function selectedEnemy(){return s.enemies[s.focus]?.hp?s.enemies[s.focus]:nearest(s.p)}
 function renderGear(){
  set('gear','装備　'+gearStatus()+'　›');
- set('statusLine',[s.down?'転倒中':null,s.held?'拘束中 '+s.held.u.name:'',s.runup?'助走＋0.2':'',s.top?'高所＋0.5':'',s.exposed?'被弾＋0.2':'',s.shieldSpent?'盾防御なし':'',s.ally?'味方 HP '+s.ally.hp+(s.cover?'・保護中':''):''].filter(Boolean).join(' ｜ '));
+ set('statusLine',[s.down?'転倒中':null,s.held?'拘束中 '+s.held.u.name:'',s.runup?'助走＋0.2':'',s.top?'高さ '+elevation(s.top)+'m・倍率＋0.5':'',s.exposed?'被弾＋0.2':'',s.shieldSpent?'盾防御なし':'',s.ally?'味方 HP '+s.ally.hp+(s.cover?'・保護中':''):''].filter(Boolean).join(' ｜ '));
  $('gear').disabled=s.over;
  $('math').textContent=plan?.math||'';
  $('math').hidden=!plan?.math;
@@ -1367,7 +1385,7 @@ function freeInput(){
 
 function reset(){
  $('flash').className='';
- s={turn:1,p:[-.5,3],enemies:squad(),focus:null,hp:maxHP(),ep:maxEP(),ap:10,guard:false,
+ s={walked:0,turn:1,p:[-.5,3],enemies:squad(),focus:null,hp:maxHP(),ep:maxEP(),ap:10,guard:false,
  water:[[2,-.5,1.1],[-6.2,1.55,1.24],[5.9,-4.85,.93],[7.1,-4.1,.74]],oil:[],ice:[],
  items:Object.entries({
   pillar:[[-2.5,-3],[1.5,-3],[-7.5,-5],[-4.5,-5],[4.5,4],[7.5,4]],
@@ -1428,7 +1446,7 @@ function travel(u,path){
  for(let j=1;j<path.length;j++){
   const a=u.p,{end,hit:obstacle}=sweep(a,path[j],disks);
   if(s.water.some(d=>contact(a,end,d,d[2])!==Infinity))u.wet=2;
-  u.p=end;
+  u.p=settle(a,end,disks);
   if(s.ice.includes(obstacle)){
    s.ice.splice(s.ice.indexOf(obstacle),1);u.stun=true;log(u.name+' が氷で転倒！');return obstacle
   }
@@ -1472,11 +1490,11 @@ function endTurn(){
   if(check())return;
   u.wet=Math.max(0,u.wet-1)
  }
- s.exposed=false;s.shieldSpent=false;s.cover=false;cleanup();s.guard=false;fieldEnd();if(check())return;s.turn++;s.ap=10;s.ep=Math.min(maxEP(),s.ep+recovery());predict();choose('idle')
+ s.exposed=false;s.shieldSpent=false;s.cover=false;cleanup();s.guard=false;fieldEnd();s.walked=0;if(check())return;s.turn++;s.ap=10;s.ep=Math.min(maxEP(),s.ep+recovery());predict();choose('idle')
 }
 function hurt(n,u){if(u.read){n=Math.ceil(n/2);u.read=0}
  let reduced=Math.max(1,Math.floor(n*(s.exposed?1.2:1))-protect());s.exposed=false;
- if(!s.guard&&u.intent.kind==='突進'){s.down=true;s.top=null;log('突進で転倒！ 移動時に起き上がります。')}
+ if(!s.guard&&u.intent.kind==='突進'){s.down=true;log('突進で転倒！ 移動時に起き上がります。')}
  if(!s.guard&&u.intent.kind==='大斬撃'){s.injury[0]=1;log('右腕を負傷。次のターンは右腕の身体補正が半減。')}
  if(!s.guard&&u.id&&s.turn%3===0){s.bound[1]=1;log('槍で左腕を封じられた。次のターンは左手を使えない。')}
  if(s.guard){reduced=Math.ceil(reduced*.25);if(++s.blocks>=2)learn('受け流し')}
@@ -1500,7 +1518,7 @@ const hauling=()=>['carry','g1','投擲術','throw','drop','place'].includes(mod
 for(const [k,row] of Object.entries(db))if(!['idle','move','attack'].includes(k))row[1]*=2;
 function cost(k){return Math.max(1,db[k][1]-(s.bonus===k?1:0))}
 function cargo(i){
- let o=obj(i);if(!o||o.k==='pillar')return false;
+ let o=obj(i);if(!o||o===s.top||o.k==='pillar')return false;
  if(mode==='drop'&&!living().some(u=>dist(i,u.p)<=stat(7)+1))return false;
  const magic=['g1','drop'].includes(mode)||(['throw','place'].includes(mode)&&recipe!=='手');
  return (mode!=='g1'&&recipe!=='磁力'||metal(o))&&dist(i,s.p)<=(magic?reach():2)&&objects[o.k][1]<=(magic?stat(7)+3:stat(0)+1)
@@ -1543,15 +1561,8 @@ function legal(i){
  if(['衝撃破砕','追撃'].includes(mode)&&!unit?.stun)return false;
  return !!unit||mode==='g2'&&metal(obj(i))&&living().some(u=>dist(i,u.p)<=2)||mode==='g4'&&(obj(i)||covers(s.oil,i))||mode==='g5'||mode==='g6'&&covers(s.water,i)
 }
-function landing(ob,victim){
- const r=radius(ob),disks=obstacles(from,r);
- const a=Math.atan2(from[1]-victim[1],from[0]-victim[0]);
- for(let j=0;j<24;j++){
-  const p=offset(victim,a+(j%2?1:-1)*Math.ceil(j/2)*Math.PI/12,BODY+r+.03);
-  if(freeAt(p,r,disks))return p
- }
- return ob.i
-}
+function landing(ob,victim){return emptyCell(victim,ob.i)}
+
 function preview(i){
  const lvl=Math.min(5,s.uses[mode]||0),power=stat(7)+lvl,str=stat(0)+lvl;
  const u=enemyAt(i)||(mode==='g2'?nearest(i):mode==='受け流し'?nearest(s.p):null);
@@ -1565,7 +1576,7 @@ function preview(i){
  case 'move':return movementPlan(i);
  case 'guard':return action('防御する',()=>s.guard=true);
  case 'attack':return physical(current,i);
- case 'cut':{const path=approachPath(s.p,i,3);return {...strike(12+str*2,'・接近',()=>{s.top=null;s.p=path.at(-1)}),path}}
+ case 'cut':{const path=approachPath(s.p,i,3);return {...strike(12+str*2,'・接近',()=>{if(path.length>1)s.top=null;s.p=path.at(-1)}),path}}
  case 'g0':return strike(14+2*power);
  case 'g2':return strike(10+power*2+(wet(u)?15:0),wet(u)?'・感電':'',()=>{if(wet(u))learn('連鎖電撃')});
  case 'g3':return strike(4+power,'・濡れ',()=>u.wet=2);
@@ -1609,83 +1620,36 @@ function preview(i){
 let moveNotice='',detour=null,movePointer=null;
 const perch=o=>o&&['pillar','rock','box','iron'].includes(o.k);
 const journeyPrice=r=>r.ap+' TU'+(r.ep?' · '+r.ep+' MP':'');
-const runEnergy=n=>2*Math.ceil((n-EPS)/2);
 function travelRange(){
  const budget=s.ap-Number(s.down);
- if(budget<1)return 0;
- 
- return Math.min(budget,2*move())
+ return budget<=0?0:Math.min(2*move(),budget+Math.ceil(s.walked-EPS)-s.walked)
 }
+let moveTree;
 function journeys(i){
- const routes=[],fail=(reason,blocked=null)=>({routes,reason,blocked});
- const a=s.p,n=dist(a,i),stride=move(),stand=Number(s.down);
- const item=obj(i),top=perch(item)?item:null;
+ const fail=reason=>({routes:[],reason}),a=s.p,stand=Number(s.down);
  if(!s.ap||s.over)return fail('行動できません。');
- if(!inside(i,BODY))return fail('台座が盤面に収まる場所を選んでください。');
- if(n<.01){
-  if(!stand)return fail('今いる場所です。別の地点を選んでください。');
-  routes.push({id:'stand',name:'起き上がる',path:[a],length:0,ap:1,ep:0});
-  return {routes}
- }
- if(stand===s.ap)return fail('起き上がるには1 TU必要です。自分の足元を選ぶと起き上がれます。');
- if(top===s.top&&top)return fail('すでにこの足場に登っています。');
- if(top&&!freeHand(0)&&!freeHand(1))return fail('登るには装備欄で片手を空けてください。');
- if(!top&&!freeAt(i,BODY,obstacles(a)))return fail('着地点に空きがありません。少しずらして指定してください。');
- const limit=2*stride;
- if(n>limit+EPS)return fail('範囲外です。移動先を '+meters(limit)+' 以内で選んでください。');
- // Use the existing edge stance for elevated attacks. Never occupy a prop's centre.
- let path;
- if(top){
-  if(n<=1.5+EPS)path=[a];
-  else{
-   const approach=approachPath(a,i,limit+1.1);
-   if(approach&&freeAt(approach.at(-1),BODY,obstacles(a)))path=approach
-  }
- }else path=route(a,i,limit);
- const add=(id,verb,points,ap,ep=0)=>{
-  const length=lengthOf(points),steps=[];
-  if(stand)steps.push('起き上がる');
-  if(s.top)steps.push('飛び降りる');
-  if(verb)steps.push(verb+(points.length>2?'（迂回）':''));
-  if(top)steps.push(objects[top.k][0]+'に登る');
-  routes.push({id,name:steps.join(' → '),path:points,top,length,ap:ap+stand+Number(!!top),ep})
- };
- // Jump only across low obstacles. A pillar or another unit still blocks the arc.
- if(!top&&n<=stride+EPS&&(!path||path.length>2)){
-  const crossed=obstacles(a).filter(d=>contact(a,i,d.p,d.r-EPS)!==Infinity);
-  if(crossed.length&&crossed.every(d=>obj(d.p)&&obj(d.p).k!=='pillar'))add('jump','ジャンプ',[a,i],Math.ceil(n-EPS))
- }
- if(path){
-  const d=lengthOf(path);
-  if(d<EPS)add('climb','',path,0);
-  else if(d<=stride+EPS)add('walk','歩く',path,Math.ceil(d-EPS));
-  else if(d<=limit+EPS){
-   add('run','走る',path,Math.ceil(d-EPS));
-   
-  }
- }
- if(!routes.length){
-  const longer=top?null:route(a,i,limit+4);
-  return fail(longer?'迂回には '+meters(lengthOf(longer))+' 必要です。手前の地点を選んでください。':'ここへ通れる経路がありません。',longer)
- }
- for(const r of routes)r.why=r.ap>s.ap?'TU不足':r.ep>s.ep?'MP不足':'';
- const usable=routes.filter(r=>!r.why);
- if(!usable.length)return {routes:[],reason:routes.map(r=>r.name+' '+journeyPrice(r)+'（'+r.why+'）').join(' ／ '),blocked:routes[0].path};
- return {routes:usable}
+ if(!inside(i,BODY))return fail('盤外です。');
+ if(dist(a,i)<EPS)return stand?{routes:[{id:'stand',name:'起き上がる',path:[a],length:0,ap:1,ep:0,top:s.top}]}:fail('現在地です。');
+ const o=obj(i),top=perch(o)?o:null;
+ if(top&&!freeHand(0)&&!freeHand(1))return fail('登るには片手を空けてください。');
+ const path=(moveTree??=routesFrom(a,true)).path(cellId(i));
+ if(!path)return fail('進入不可、または経路が移動範囲外です。');
+ const length=lengthOf(path),ap=movementTU(length)+stand+Number(!!top);
+ if(ap>s.ap)return fail('必要 '+ap+' TU ／ 残り '+s.ap+' TU');
+ const jump=path.some((p,j)=>j&&dist(path[j-1],p)>1.5),id=jump?'jump':length>move()?'run':'walk';
+ const name=[stand?'起き上がる':'',s.top?'降りる':'',jump?'跳び越す':id==='run'?'走る':'歩く',top?objects[top.k][0]+'に登る（高さ'+elevation(top)+'m）':''].filter(Boolean).join(' → ');
+ return {routes:[{id,name,path,length,ap,ep:0,top}]}
 }
 function movementPlan(i){
- // Prefer the first affordable route: jump, short walk, run, then long walk.
- const [r]=journeys(i).routes;
- if(!r)return null;
- const {path,length,name,top,id}=r;
- const approach=length>0?'　'+meters(length):'';
- return {...r,desc:name+approach,run(){
-  s.down=false;
-  if(id==='jump'||top||id==='stand'){
-   s.runup=false;s.p=path.at(-1);s.top=top||null
-  }else walk(path)
+ const r=journeys(i).routes[0];if(!r)return null;
+ return {...r,desc:cellName(i)+'　'+r.name+'　'+meters(r.length),run(){
+  s.down=false;s.walked+=r.length;
+  if(r.id==='stand')return;
+  if(r.id==='jump'||r.top){s.runup=false;s.p=r.path.at(-1);s.top=r.top}
+  else walk(r.path)
  }}
 }
+
 function pickDestination(i){
  const {routes,reason,blocked}=journeys(i);
  family=category='';movePointer=null;detour=blocked||null;moveNotice=reason||'';
@@ -1707,16 +1671,16 @@ function renderJourney(){
  if(basic){
   set('ok','攻撃を実行');
   $('math').hidden=true;
-  if(!s.bonus)set('info','赤い円は攻撃範囲　｜　赤い輪は攻撃できる対象')
+  if(!s.bonus)set('info','赤いマスは攻撃範囲　｜　赤い輪は攻撃できる対象')
  }
  if(!moving)return;
  $('clearPlan').hidden=false;
  const reach=travelRange();
  set('ok','移動を実行');
  if(!plan){
-  set('title',reach?'移動　最大 '+meters(reach):'起き上がる');
+  set('title',reach?'移動　最大 '+meters(reach)+' ／ 累計 '+meters(s.walked):'起き上がる');
   set('prompt',moveNotice||(s.down?'足元で起き上がるか、移動先を選択。':'地面を選んで移動。岩や箱を選ぶと登れます。'));
-  if(!s.bonus)set('info','移動先の円　｜　水色は移動可能・赤は移動不可');
+  if(!s.bonus)set('info','水色は移動先・金色は登れる足場　｜　斜めは約1.41m');
   return
  }
  set('title',plan.desc);
@@ -1747,7 +1711,7 @@ function tap(i){
   if(u&&s.ap)focusEnemy(u);else inspect(i);
   return
  }
- if(mode==='move')return pickDestination(i);
+ if(mode==='move')return pickDestination(pointAt(i));
  detour=null;
  if(!legal(i)){
   target=null;
@@ -1765,12 +1729,12 @@ function tap(i){
 }
 function inspect(i){
  const o=obj(i),d=from&&from!==i?dist(from,i):dist(s.p,i);
- set('info',label(i)+'　'+meters(d)+(o?'　HP '+o.hp+' ｜ 重量 '+objects[o.k][1]+' ｜ '+objects[o.k][3]:enemyAt(i)?'　HP '+enemyAt(i).hp+' ｜ '+forecast(enemyAt(i)):''))
+ set('info',cellName(i)+'　'+label(i)+'　'+meters(d)+(o?'　HP '+o.hp+' ｜ 重量 '+objects[o.k][1]+' ｜ '+objects[o.k][3]:enemyAt(i)?'　HP '+enemyAt(i).hp+' ｜ '+forecast(enemyAt(i)):''))
 }
 function run(){
  if(s.over||!plan||!target)return;
  if(mode==='move'){
-  const fresh=movementPlan(target);
+  moveTree=null;const fresh=movementPlan(target);
   if(!fresh||fresh.id!==plan.id||fresh.ap!==plan.ap||fresh.ep!==plan.ep||
      fresh.top!==plan.top||fresh.path.length!==plan.path.length||fresh.path.some((p,i)=>dist(p,plan.path[i])>EPS)){
    pickDestination(target);return
@@ -1963,6 +1927,7 @@ function renderEnemies(){
  }))
 }
 function render(){
+ moveTree=null;
  fieldStatus();set('round','第'+s.field.round+'戦 / 15　T'+String(s.turn).padStart(2,'0'));
  renderEnemies();
  set('hero',build.name+(build.name!==build.job?' ／ '+build.job:'')+(s.guard?'　防御中':''));set('ap',s.ap+' / 10 TU');
@@ -2085,7 +2050,7 @@ function paint(allowed){
  plane(rim(0.13),0,null,'#dcba79',1.2);
  plane(rim(0.03),0,'#3b4043','#ac894f',1);
  for(let [a,b] of rim(.11))prism(ring(a,b,.105,8),0,.055,brass);
- // Perspective inverse for the floor (Y = 0). No rounding or positional snap.
+ // Ray-plane intersection before resolving the selected grid cell.
  toWorld=(px,py)=>{
   const sx=(px-ox)/size,sy=(py-oy)/size,den=se+sy*ce/54;
   if(den<=0)return null;
@@ -2133,15 +2098,22 @@ function paint(allowed){
  const active=s.ap>0&&!s.over,origin=from||s.p;
  if(!s.over&&!target&&!current?.basic&&s.enemies[s.focus]?.hp)disc(s.enemies[s.focus].p,.64,'#ffea8945','#ffeb9b',2);
  const attacking=active&&mode==='attack'&&current?.basic;
- if(active&&range()&&!attacking){
-  disc(origin,range(),'#00689639','#83f2ff',1.6);
-  if(mode==='move'||from){
-   const r=from?radius(obj(from)):BODY;
-   g.save();shape(project(ring(...origin,range(),72)),null);g.clip();
-   for(const d of obstacles(origin,r))disc(d.p,d.r,'#16262668','#bdd8d056',.9);
-   g.restore()
-  }
+ const moving=active&&mode==='move',showCells=active&&mode!=='idle'&&range()>0;
+ const stroke=showCells?'#d7f8ef88':'#e3f5e84f';
+ for(let x=-10;x<=10;x++)line([[x,-7.5],[x,7.5]],stroke,showCells?1.1:.85);
+ for(let z=-7.5;z<=7.5;z++)line([[-10,z],[10,z]],stroke,showCells?1.1:.85);
+ if(showCells)for(const cell of cells){
+   const d=dist(origin,cell);
+   if(d>range()+EPS||d<EPS)continue;
+   const pos=pointAt(cell);
+   if(moving&&!legal(pos))continue;
+   if(attacking&&s.items.some(o=>o!==s.top&&o.i!==pos&&contact(s.p,cell,o.i,radius(o))!==Infinity))continue;
+   if(from&&!legal(pos))continue;
+   const shade=attacking?'#e02636a8':moving&&perch(obj(pos))?'#efb74c93':'#0397bc72';
+   plane(square(...cell,.472),.008,shade,attacking?'#ffadb9c3':'#b5feff83',.85)
  }
+ if(showCells)plane(square(...origin,.49),.01,'#ffdd7d32','#ffdd92',2);
+
  if(attacking){g.save();g.globalAlpha=.42}
  if(!s.over)for(const u of living()){
   if(u.stun||s.held?.u===u&&!['槍撃','斬撃','大斬撃'].includes(u.intent.kind))continue;
@@ -2158,14 +2130,11 @@ function paint(allowed){
   }else if(dmg)disc(u.p,MELEE,'#e03d427a','#ffad8a',1.7);
   else if(path.length>1){g.setLineDash([5,4]);line(path,'#ffc6a2',2);g.setLineDash([]);disc(path.at(-1),BODY,'#f6b17533','#ffbb92')}
  }
- if(attacking){
-  g.restore();
-  disc(origin,range(),'#ff212151','#831828',4);
-  disc(origin,range(),null,'#ff6767',2.5)
- }
+ if(attacking)g.restore();
+
  if(active){
   for(const i of allowed){
-   if(attacking)disc(i,.61,'#ff252562','#ffabab',2.5);
+   if(attacking)plane(square(...i,.49),.04,'#ff252582','#ffd9c6',2.5);
    else disc(i,.61,'#2eeaff33','#8cffff',2)
   }
   if(from)disc(from,.57,'#ffc03144','#ffdf77',2);
@@ -2220,9 +2189,11 @@ function paint(allowed){
  function standee(i,u){
   const j=u?1:0,infantry=!!u?.id;
   const [a,b]=i,color=infantry?'#ffb86d':j?'#ff7963':'#65efff',base=j?[236,81,55]:[38,185,223];
-  const [cx,cy,m]=P(a,b,!u&&s.top?1.15:.15),img=infantry&&spearman.naturalWidth?spearman:portraits[j];
-  glow(a,b,.85,color+'aa');prism(ring(a,b,.47,32),0,.08,[34,38,51]);prism(ring(a,b,.46,32),.08,.14,base);
-  plane(ring(a,b,.39,32),.142,j?'#5e272c':'#0e4457',color,1.8);
+  const [cx,cy,m]=P(a,b,!u&&s.top?elevation(s.top)+.15:.15),img=infantry&&spearman.naturalWidth?spearman:portraits[j];
+  const lift=u?0:elevation(s.top);
+  glow(a,b,.85,color+'aa');prism(ring(a,b,.47,32),lift,lift+.08,[34,38,51]);prism(ring(a,b,.46,32),lift+.08,lift+.14,base);
+  plane(ring(a,b,.39,32),lift+.142,j?'#5e272c':'#0e4457',color,1.8);
+
   const barW=Math.round(clamp(m*1.15,24,68)),barH=m<36?6:8;
   const maxHeight=Math.min(((infantry?1.88:j?2.14:1.95)-clamp((camera.pitch-62)/28,0,1)*(infantry?.87:1.02))*m,Math.max(m*.78,cy-barH-5)),width=img?Math.min(maxHeight*img.width/img.height,m*1.54):m;
   const height=!j&&img&&build.art&&img===originals[0]?width*img.height/img.width:maxHeight;
@@ -2261,7 +2232,7 @@ function paint(allowed){
   }else if(o.k==='pillar')pillar(a,b);else if(o.k==='rock')rock(a,b);else if(o.k==='barrel')barrel(a,b);else crate(a,b,o.k==='iron');
   if(o.hp<objects[o.k][2]){let [cx,cy,m]=P(a,b);g.fillStyle='#1d2730';g.fillRect(cx-m*.3,cy+m*.24,m*.6,4);g.fillStyle='#ffc868';g.fillRect(cx-m*.3,cy+m*.24,m*.6*o.hp/objects[o.k][2],3)}
  }
- for(const o of [...s.field.drops,...(!s.ally.hp?[{p:s.ally.p,type:'救助'}]:[])]){
+ for(const o of [...s.field.drops,...(!s.ally.hp&&s.ally.deadline>=s.turn?[{p:s.ally.p,type:'救助'}]:[])]){
  const [x,y]=P(...o.p,.15);g.save();g.fillStyle='#132436';g.fillRect(x-16,y-8,32,16);g.fillStyle='#ffe2a1';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(o.type,x,y+4);g.restore()
  }
  if(s.ally?.hp){
@@ -2274,20 +2245,22 @@ function paint(allowed){
  if(active&&mode==='move'&&(plan||detour)){
   const path=detour||plan.path,goal=path.at(-1),stroke=detour?'#ffad90':'#ffe28b';
   g.save();g.lineCap='round';g.lineJoin='round';
-  let projected=project(path,.05);
-  if(plan?.id==='jump'){
-   g.setLineDash([3,4]);line(path,'#efe0b8b0',1.5);g.setLineDash([]);
-   projected=Array.from({length:25},(_,j)=>{
-    const t=j/24,p=lerp(s.p,goal,t);
-    return P(...p,.05+5.2*t*(1-t))
-   })
+  const projected=[P(...path[0],elevation(s.top)+.05)];
+  for(let j=1;j<path.length;j++){
+   const a=path[j-1],b=path[j],jump=dist(a,b)>1.5;
+   const h0=j===1?elevation(s.top):0,h1=j===path.length-1?elevation(plan?.top):0;
+   if(jump)for(let m=1;m<16;m++){
+    const t=m/16;
+    projected.push(P(...lerp(a,b,t),.05+h0*(1-t)+h1*t+5.2*t*(1-t)))
+   }
+   projected.push(P(...b,h1+.05))
   }
-  if(plan?.top)projected.push(P(...plan.top.i,plan.top.k==='pillar'?1.72:.85));
+
   if(detour)g.setLineDash([4,4]);
   shape(projected,null,'#31240bda',5,false);
   shape(projected,null,stroke,2.4,false);g.setLineDash([]);
   const mark=plan?.top?plan.top.i:goal;
-  disc(mark,BODY,detour?'#b03b4a70':'#f8a12f60',stroke,2);
+  plane(square(...mark,.47),0,detour?'#b03b4a70':'#f8a12f60',stroke,2);
   const [px,py]=projected.at(-1);
   g.beginPath();g.arc(px,py,4,0,2*Math.PI);g.fillStyle='#fff4bf';g.fill();g.strokeStyle='#513610';g.lineWidth=1.2;g.stroke();
   g.restore()
@@ -2301,9 +2274,15 @@ function paint(allowed){
    const hit=movementHit(a,b,p);
    const ok=!hit.enemy&&legal(hit.point);
    const mark=hit.point;
-   disc(mark,BODY,null,'#051922cc',4.6);
-   disc(mark,BODY,ok?'#58edff49':'#fb584b47',ok?'#a6ffff':'#ff8879',2.4);
+   plane(square(...mark,.47),.01,ok?'#58edff65':'#fb584b65',ok?'#baffff':'#ff8879',2.6);
    disc(mark,.08,ok?'#deffff':'#ffd1be','#102735',1);
+
+   disc(mark,.08,ok?'#deffff':'#ffd1be','#102735',1);
+   const [x,y]=P(...mark,.04),price=ok?journeys(mark).routes[0].ap:null;
+   const px=clamp(x,49,W-49),py=clamp(y-27,14,H-14);
+   g.save();g.fillStyle='#091926e8';g.fillRect(px-44,py-12,88,23);
+   g.fillStyle=ok?'#a6ffff':'#ffada0';g.font='bold 12px system-ui';g.textAlign='center';
+   g.fillText(cellName(mark)+'  '+(ok?price+' TU':'移動不可'),px,py+4);g.restore();
   }
  }
  // Place front-row gauges first, lifting those behind to avoid overlap.
@@ -2339,14 +2318,10 @@ function boardHit(a,b,p){
   return {figure,body,picks}
 }
 function movementHit(a,b,p){
- const {figure,body,picks}=boardHit(a,b,p);
- const enemy=enemyAt(body)||(enemyAt(figure?.i)&&!legal(p)?enemyAt(figure.i):null);
- if(enemy)return {point:enemy.p,enemy};
- if(body===s.p)return {point:s.down?s.p:p};
- if(body)return {point:body};
- const surface=picks.find(o=>perch(obj(o.i))&&o.d<o.r*.72);
- return {point:surface?.i||p}
+ const point=pointAt(p);
+ return {point,enemy:enemyAt(point)}
 }
+
 function setupTable(){
  const stage=$('arena'),pointers=new Map();
  let start=null,dragged=false;
@@ -2405,7 +2380,7 @@ function setupTable(){
   
   if(dragged||pointer.button!==0||e.type!=='pointerup')return;
   const bounds=canvas.getBoundingClientRect(),a=e.clientX-bounds.left,b=e.clientY-bounds.top;
-  const p=toWorld(a,b);
+  const raw=toWorld(a,b),p=raw&&inside(raw)?pointAt(raw):null;
   if(mode==='move'){
    if(!p||!inside(p))return;
    const hit=movementHit(a,b,p);
@@ -2415,6 +2390,7 @@ function setupTable(){
   const {figure,body,picks}=boardHit(a,b,p);
   const ground=mode==='g5'||from!==null;
   if(!ground){
+   if(body&&legal(body))return tap(body);
    const hit=picks.find(o=>legal(o.i));
    if(hit)return tap(hit.i);
    if(figure&&legal(figure.i))return tap(figure.i)
@@ -2437,9 +2413,9 @@ function setupTable(){
   if(e.key===' '&&shown.length){e.preventDefault();tap(shown[(shown.indexOf(target)+1)%shown.length]);return}
   if(!Object.hasOwn(dirs,e.key))return;
   e.preventDefault();
-  const [dx,dz]=dirs[e.key],a=camera.yaw*rad,q=target||from||s.p,n=e.shiftKey?.05:.25;
+  const [dx,dz]=dirs[e.key],a=camera.yaw*rad,q=target||from||s.p,n=1;
   const p=[q[0]+n*(dx*Math.cos(a)+dz*Math.sin(a)),q[1]+n*(dz*Math.cos(a)-dx*Math.sin(a))];
-  if(legal(p))tap(p)
+  if(inside(p)&&legal(pointAt(p)))tap(pointAt(p))
  });
  for(let ev of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(ev,endPointer);
  stage.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-100,100)*.0018))},{passive:false});
@@ -2788,7 +2764,7 @@ function finish(){
  if(more)$('advance').onclick=()=>{exit();entry=next;reset()};
  $('retry').onclick=()=>{exit();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「戦場医で試す」で両手を空けて医術・打撃術をLv.5に設定。隣の欄で携行品を選択します。矢筒と弾薬ポーチには試作用の武器が付きます。</p><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。試作では医術・打撃術のLvで使用できる技が増えます。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選ぶと対応する初期技を覚えます。「なし」でも戦闘を開始でき、体術や投擲などの技を閃けます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン10 TU。移動は経路1mごとに1 TU。通常攻撃などでEXを獲得します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。移動にはMPを使いません。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 TUです。転倒中は起き上がりに1 TUを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>青い円は直線距離の上限です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。赤い点線は移動距離を超えた経路です。斜めにも自由に進めます。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤い円が射程です。敵の攻撃予告は薄く表示されます。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションの「防御」は自分が対象です。持ち替えや「味方をかばう」は「装備」から選べます。習得アクションには領域技と覚えた技が並びます。フリーアクションの「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「戦場医で試す」で両手を空けて医術・打撃術をLv.5に設定。隣の欄で携行品を選択します。矢筒と弾薬ポーチには試作用の武器が付きます。</p><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。試作では医術・打撃術のLvで使用できる技が増えます。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選ぶと対応する初期技を覚えます。「なし」でも戦闘を開始でき、体術や投擲などの技を閃けます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン10 TU。移動は経路1mごとに1 TU。通常攻撃などでEXを獲得します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。移動にはMPを使いません。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 TUです。転倒中は起き上がりに1 TUを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。緑の味方を守るには盾を装備して1 m以内でかばいます。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>1マス1m。水色は移動できるマス、金色は登れる足場です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。斜めは約1.41m。手番中の総移動距離を切り上げ、増えた分だけTUを支払います。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長の間にある赤い帯の中央 →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤いマスが射程です。敵の攻撃予告は薄く表示されます。離れた団長は奇数ターンに予告方向へ突進し、偶数ターンに接近します。近距離では斬撃を使います。槍兵は接近・突進・槍撃を使います。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションの「防御」は自分が対象です。持ち替えや「味方をかばう」は「装備」から選べます。習得アクションには領域技と覚えた技が並びます。フリーアクションの「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return finish();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
 $('gear').onclick=armory;$('clearPlan').onclick=()=>choose('idle');
@@ -2807,7 +2783,7 @@ function fieldStart(){
  if(!entry)newEntry();
  const f=s.field=structuredClone(entry);
  Object.assign(f,{ex:0,power:false,spin:false,chain:false,drops:[],last:'',pack:packs[f.idx],boss:f.round%5===0});
- s.hp=f.hp;s.known=[...new Set([...s.known,...f.known])];s.ally={p:[.49,3],hp:8,bleed:true,leg:true,poison:f.round%3===0};
+ s.hp=f.hp;s.known=[...new Set([...s.known,...f.known])];s.ally={p:[.5,3],hp:8,bleed:true,leg:true,poison:f.round%3===0};
  if(!s.training){
    boss().max=boss().hp=f.boss?150+f.round*3:70+f.round*4;
    boss().name=f.boss?'鉄鎧の騎士団長':'前衛隊長';
