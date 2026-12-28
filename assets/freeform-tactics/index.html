@@ -596,6 +596,23 @@ body:has(.config[open]){overflow:hidden}
  .hudStat i{height:5px}
 }
 @media(prefers-reduced-motion:reduce){#hud{transition:none}}
+#inspectPanel{--ink:#e9c986;display:grid;grid-template-columns:46px minmax(0,1fr);gap:7px 11px;align-items:center;padding:10px 12px;border-radius:7px;border:1px solid #48515a;border-left:3px solid var(--ink);background:linear-gradient(105deg,#23303b,#101d29);font-size:12px;font-variant-numeric:tabular-nums;color:#dbe6ee}
+#inspectPanel[data-kind=foe],#inspectPanel[data-kind=lancer]{--ink:#ffad91;background:linear-gradient(105deg,#36292c,#1b202c)}
+#inspectPanel[data-kind=self]{--ink:#79e1cc}
+#inspectIcon{height:46px;width:46px;border:1px solid var(--ink);border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#0c1926;color:var(--ink)}
+#inspectIcon>*{display:none}
+#inspectIcon svg{width:30px}
+#inspectPanel[data-kind=foe] #foeImage,#inspectPanel[data-kind=self] #inspectIcon{display:grid;width:46px;height:46px;background:#192b3d var(--portrait,none) center/cover}
+#inspectPanel[data-kind=lancer] img{display:block;width:100%;height:46px;object-fit:cover;object-position:50% 8%}
+#inspectPanel[data-kind=prop] svg,#inspectPanel[data-kind=idle] svg{display:block}
+#inspectHeading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#inspectName{color:var(--ink);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inspectWhere{white-space:nowrap;color:#bdcdd9;font-size:11px}
+#inspectValue{margin:2px 0;overflow-wrap:anywhere}
+#inspectTrack{height:4px;background:#09131d;border-radius:4px;overflow:hidden}
+#inspectTrack i{display:block;background:var(--ink);height:100%}
+#inspectDetail{grid-column:1/-1;line-height:1.5;border-top:1px solid #ffffff1c;padding-top:5px;overflow-wrap:anywhere}
+@media(max-width:770px){#inspectPanel{padding:5px 9px;gap:3px 9px}#inspectDetail{padding-top:3px}}
 </style>
 <header><h1>FREEFORM TACTICS</h1><div class="row"><button id="cancelEdit" hidden>戦闘に戻る</button><button id="create" hidden>キャラ作成</button><button id="help">遊び方</button></div></header>
 <main id="creator" aria-labelledby="creationTitle">
@@ -712,7 +729,12 @@ body:has(.config[open]){overflow:hidden}
 <div id="bar" aria-label="視点の操作"><button id="leftCam" aria-label="左に回転">↶</button><button id="rightCam" aria-label="右に回転">↷</button><button id="out" aria-label="縮小">−</button><button id="in" aria-label="拡大">＋</button><button class="textbtn" id="topCam">真上</button><button class="textbtn" id="panCam" aria-pressed="false">平行移動</button><button class="textbtn" id="homeCam">視点リセット</button><span>左ドラッグで移動・右ドラッグで回転</span></div><div id="info"></div>
 </section>
 <section class="panel">
-<div id="opposition"><button id="leader" class="fighter"><span class="mug" id="foeImage"></span><div id="enemy"></div></button><div id="intent"></div><div id="squad"></div></div>
+<div id="inspectPanel" role="status" aria-live="polite" aria-atomic="true">
+ <div id="inspectIcon" aria-hidden="true"><span id="foeImage"></span><img id="lancerThumb" alt=""><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path id="propGlyph"/></svg></div>
+ <div id="inspectData"><div id="inspectHeading"><b id="inspectName"></b><span id="inspectWhere"></span></div>
+ <div id="inspectValue"></div><div id="inspectTrack"><i></i></div></div>
+ <div id="inspectDetail"></div>
+</div>
 <div><button id="gear" aria-label="装備・接近"></button><small id="statusLine"></small></div>
 <div id="fieldBar"><button id="medBtn"></button><button id="extraBtn" aria-label="打撃術とEX"></button><button id="packBtn"></button></div><div id="commands">
  <div id="families" role="group" aria-label="アクションの種類">
@@ -740,7 +762,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.24</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.25</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -1461,9 +1483,10 @@ function freeInput(){
 function turnToward(unit,p,origin=unit.p){
  if(p&&dist(origin,p)>EPS)unit.facing=Math.atan2(p[1]-origin[1],p[0]-origin[0])
 }
-function markUnit(unit){
+function markUnit(unit,q){
+ s.inspected=unit||!q?null:obj(q)||s.field.drops.find(d=>dist(q,d.p)<EPS)||null;
  s.marker=unit===s?'self':unit?.id??null;
- repaint()
+ renderSelection();repaint()
 }
 function reset(){
  motions.clear();$('battle').inert=false;
@@ -2013,25 +2036,50 @@ function focusEnemy(u){
  render();inspect(u.p);
  if(mode!=='move'&&s.ap&&(!hauling()||from)&&range()>0&&!legal(u.p))set('prompt',u.name+' は現在の対象にできません。')
 }
-function renderEnemies(){
- const leader=boss();
- $('enemy').innerHTML=meter(leader.name,leader.hp,leader.max,'#ef8073');
- $('leader').disabled=s.over;
- $('leader').classList.toggle('on',target===leader.p||!target&&s.focus===0);
- $('leader').onclick=()=>{markUnit(leader);focusEnemy(leader)};
- set('intent',s.over?(leader.hp?'敗北':'目標撃破！'):'目標 ｜ '+(leader.hp<=45?'猛攻　':'')+forecast(leader));
- $('squad').replaceChildren(...s.enemies.slice(1).map(u=>{
-  const b=document.createElement('button');
-  b.className=target===u.p||!target&&s.focus===u.id?'on':'';
-  b.disabled=!u.hp||s.over;
-  b.innerHTML=meter(u.name,u.hp,u.max,'#ffb86d')+'<small>'+forecast(u)+'</small>';
-  b.onclick=()=>{markUnit(u);focusEnemy(u)};return b
- }))
+const fieldGlyphs={
+ idle:'M4 12V5H11M21 5H28V12M28 20V27H21M11 27H4V20M16 9L23 16L16 23L9 16Z',
+ box:'M4 4H28V28H4ZM5 5L27 27M5 27L27 5',
+ pillar:'M5 3H27V7H5ZM9 7V25H23V7M14 10V22M18 10V22M5 25H27V29H5Z',
+ barrel:'M7 5Q16 1 25 5Q30 16 25 27Q16 31 7 27Q2 16 7 5ZM5 10H27M5 22H27M13 5V27M19 5V27',
+ rock:'M3 21L8 10L20 4L29 16L26 26L11 28ZM8 10L17 16L20 4M17 16L11 28M17 16H29',
+ item:'M5 10L16 4L27 10V23L16 29L5 23ZM5 10L16 16L27 10M16 16V29'
+};
+function renderSelection(){
+ const panel=$('inspectPanel'),icon=$('inspectIcon');
+ const self=s.marker==='self',u=self?s:s.enemies[s.marker];
+ const o=s.items.includes(s.inspected)||s.field.drops.includes(s.inspected)?s.inspected:null;
+ const p=u?.p||o?.i||o?.p;
+ let kind='idle',name='戦場を調べる',value='目標　'+boss().name+'を倒す',detail='キャラや物体を選ぶと、ここに詳細を表示します。',ratio=null,glyph='idle';
+ if(self){
+  kind='self';name=build.name;ratio=s.hp/maxHP();
+  icon.style.setProperty('--portrait',$('myImage').style.getPropertyValue('--portrait'));
+  value='HP '+s.hp+' / '+maxHP()+'　MP '+s.ep+' / '+maxEP();
+  detail=[build.job,s.guard?'防御中':'',s.down?'転倒中':'','右手 '+gearName(s.hands[0]),'左手 '+gearName(s.hands[1])].filter(Boolean).join(' ｜ ')
+ }else if(u?.hp){
+  kind=u.id?'lancer':'foe';name=u.name;ratio=u.hp/u.max;
+  if(u.id&&!$('lancerThumb').src)$('lancerThumb').src=spearman.src;
+  value='HP '+u.hp+' / '+u.max+(wet(u)?'　濡れ':'')+(u.open?'　弱点判明':'');
+  detail=s.over?'戦闘終了':intel(u).slice(u.name.length+3)
+ }else if(o?.k){
+  const [title,weight,max,trait]=objects[o.k];
+  kind='prop';glyph=o.k;name=title;ratio=o.hp/max;
+  value='耐久 '+o.hp+' / '+max+'　重量 '+weight;
+  detail=trait+(perch(o)?' ｜ 登れる高さ '+elevation(o)+'m':gearTypes[o.k]?' ｜ 装備から拾える':'')
+ }else if(o){
+  kind='prop';glyph='item';name=o.type;value='落とし物';detail='1.5m以内で「所持品」から回収できます。'
+ }
+ if(kind==='idle'&&s.over){name='戦闘終了';value=boss().hp?'敗北':'目標撃破';detail='第'+s.field.round+'戦'}
+ panel.dataset.kind=kind;
+ $('propGlyph').setAttribute('d',fieldGlyphs[glyph]||fieldGlyphs.item);
+ set('inspectName',name);set('inspectValue',value);set('inspectDetail',detail);
+ set('inspectWhere',p&&kind!=='idle'?cellName(p)+(self?'　自分':'　'+meters(dist(s.p,p))):'');
+ $('inspectTrack').hidden=ratio===null;
+ $('inspectTrack').firstElementChild.style.width=100*(ratio||0)+'%'
 }
 function render(){
  moveTree=null;
  fieldStatus();set('round','第'+s.field.round+'戦 / 15　T'+String(s.turn).padStart(2,'0'));
- renderEnemies();
+ renderSelection();
  set('hero',build.name);set('hudJob',(build.name===build.job?'':build.job)+(s.guard?' 防御中':''));
  set('ap',s.ap+' / 10 TU');
  $('hud').classList.toggle('full',s.field.ex>=10);
@@ -2219,6 +2267,7 @@ function paint(allowed){
    const shade=attacking?'#e02636a8':moving&&perch(obj(pos))?'#efb74c93':'#0397bc72';
    plane(square(...cell,.472),.008,shade,attacking?'#ffadb9c3':'#b5feff83',.85)
  }
+ if(s.inspected?.i&&s.items.includes(s.inspected))plane(square(...s.inspected.i,.49),.035,'#ffcf5936','#ffdf8d',2);
  if(showCells)plane(square(...origin,.49),.01,'#ffdd7d32','#ffdd92',2);
 
  if(attacking){g.save();g.globalAlpha=.42}
@@ -2522,21 +2571,22 @@ function setupTable(){
   if(dragged||pointer.button!==0||e.type!=='pointerup')return;
   const bounds=canvas.getBoundingClientRect(),a=e.clientX-bounds.left,b=e.clientY-bounds.top;
   const raw=toWorld(a,b),p=raw&&inside(raw)?pointAt(raw):null;
-  const pickFace=boardHit(a,b,p).figure;
+  const {figure,body,picks}=boardHit(a,b,p);
   const at=q=>!q?null:q===s.p?s:enemyAt(q);
-  const unit=mode==='idle'?(at(pickFace?.i)||at(p)):at(p);
-  markUnit(unit);
-  if(mode==='idle'&&unit){
-   return tap(unit.p)
+  if(mode==='idle'){
+   const q=figure?.i||picks.find(o=>obj(o.i))?.i||body||picks[0]?.i||p;
+   markUnit(at(q),q);
+   if(q)return tap(q);
+   set('info','キャラや物体を選択');return
   }
+  markUnit(at(p),p);
   if(mode==='move'){
    if(!p||!inside(p))return;
    const hit=movementHit(a,b,p);
    if(hit.enemy)return focusEnemy(hit.enemy);
    return tap(hit.point)
   }
-  const selectAndTap=q=>{markUnit(at(q));return tap(q)};
-  const {figure,body,picks}=boardHit(a,b,p);
+  const selectAndTap=q=>{markUnit(at(q),q);return tap(q)};
   const ground=mode==='g5'||from!==null;
   if(!ground){
    if(body&&legal(body))return selectAndTap(body);
@@ -2913,7 +2963,7 @@ function finish(){
  if(more)$('advance').onclick=()=>{exit();entry=next;reset()};
  $('retry').onclick=()=>{exit();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「戦場医で試す」で両手を空けて医術・打撃術をLv.5に設定。隣の欄で携行品を選択します。矢筒と弾薬ポーチには試作用の武器が付きます。</p><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。試作では医術・打撃術のLvで使用できる技が増えます。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選ぶと対応する初期技を覚えます。「なし」でも戦闘を開始でき、体術や投擲などの技を閃けます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。槍兵の番号は敵一覧と対応します。毎ターン10 TU。移動は経路1mごとに1 TU。通常攻撃などでEXを獲得します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。移動にはMPを使いません。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 TUです。転倒中は起き上がりに1 TUを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>1マス1m。水色は移動できるマス、金色は登れる足場です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。斜めは約1.41m。手番中の総移動距離を切り上げ、増えた分だけTUを支払います。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長を結ぶ直線上の空きマス →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤いマスが射程です。敵の頭上には ➜ 接近、» 突進、槍・剣は近接攻撃、! 大斬撃、× 転倒、Ⅱ 停止を表示。敵を押すと射程と詳細を確認できます。突進は行動開始時のあなたの位置を狙い、直進します。柱や箱に誘導すると激突して転倒。大斬撃は赤いマスに固定され、押し出すと中断できます。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。敵一覧や駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションの「防御」は自分が対象です。持ち替えは「装備」から選べます。習得アクションには領域技と覚えた技が並びます。フリーアクションの「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「戦場医で試す」で両手を空けて医術・打撃術をLv.5に設定。隣の欄で携行品を選択します。矢筒と弾薬ポーチには試作用の武器が付きます。</p><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。試作では医術・打撃術のLvで使用できる技が増えます。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選ぶと対応する初期技を覚えます。「なし」でも戦闘を開始でき、体術や投擲などの技を閃けます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。駒を押すと詳しい情報を確認できます。毎ターン10 TU。移動は経路1mごとに1 TU。通常攻撃などでEXを獲得します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。移動にはMPを使いません。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 TUです。転倒中は起き上がりに1 TUを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>1マス1m。水色は移動できるマス、金色は登れる足場です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。斜めは約1.41m。手番中の総移動距離を切り上げ、増えた分だけTUを支払います。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長を結ぶ直線上の空きマス →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤いマスが射程です。敵の頭上には ➜ 接近、» 突進、槍・剣は近接攻撃、! 大斬撃、× 転倒、Ⅱ 停止を表示。敵を押すと射程と詳細を確認できます。突進は行動開始時のあなたの位置を狙い、直進します。柱や箱に誘導すると激突して転倒。大斬撃は赤いマスに固定され、押し出すと中断できます。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションの「防御」は自分が対象です。持ち替えは「装備」から選べます。習得アクションには領域技と覚えた技が並びます。フリーアクションの「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return finish();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
 $('gear').onclick=armory;$('clearPlan').onclick=()=>choose('idle');
