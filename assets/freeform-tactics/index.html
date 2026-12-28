@@ -697,7 +697,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.19</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.20</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -1184,6 +1184,7 @@ function armory(){
  }
 }
 function walk(path){
+ if(path.length>1)turnToward(s,path.at(-1),path.at(-2));
  s.p=path.at(-1);s.top=null;
  const start=path[0],end=s.p;
  s.runup=dist(start,end)>=2-EPS&&lengthOf(path)-dist(start,end)<.001;
@@ -1383,6 +1384,14 @@ function freeInput(){
  $('phrase').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('resolve').click()}
 }
 
+// Cosmetic selection is independent of auto-targeting and combat focus.
+function turnToward(unit,p,origin=unit.p){
+ if(p&&dist(origin,p)>EPS)unit.facing=Math.atan2(p[1]-origin[1],p[0]-origin[0])
+}
+function markUnit(unit){
+ s.marker=unit===s?'self':unit===s.ally?'ally':unit?.id??null;
+ repaint()
+}
 function reset(){
  $('flash').className='';
  s={walked:0,turn:1,p:[-.5,3],enemies:squad(),focus:null,hp:maxHP(),ep:maxEP(),ap:10,guard:false,
@@ -1645,6 +1654,7 @@ function movementPlan(i){
  return {...r,desc:cellName(i)+'　'+r.name+'　'+meters(r.length),run(){
   s.down=false;s.walked+=r.length;
   if(r.id==='stand')return;
+  if(r.path.length>1)turnToward(s,r.path.at(-1),r.path.at(-2));
   if(r.id==='jump'||r.top){s.runup=false;s.p=r.path.at(-1);s.top=r.top}
   else walk(r.path)
  }}
@@ -1749,6 +1759,7 @@ function run(){
  const hpBefore=living().reduce((a,u)=>a+u.hp,0);s.field.spin=s.field.chain=false;s.field.last='';
  const wasFist=mode==='attack'&&current?.id==='punch';
  if(wasFist)s.field.power=false;if(wasFist)s.field.last='拳';
+ if(mode!=='move')turnToward(s,target);
  plan.run();
  if(living().reduce((a,u)=>a+u.hp,0)<hpBefore)award(1);
  if(mode==='move'||mode==='cut')s.field.prep=false;
@@ -1916,14 +1927,14 @@ function renderEnemies(){
  $('enemy').innerHTML=meter(leader.name,leader.hp,leader.max,'#ef8073');
  $('leader').disabled=s.over;
  $('leader').classList.toggle('on',target===leader.p||!target&&s.focus===0);
- $('leader').onclick=()=>focusEnemy(leader);
+ $('leader').onclick=()=>{markUnit(leader);focusEnemy(leader)};
  set('intent',s.over?(leader.hp?'敗北':'目標撃破！'):'目標 ｜ '+(leader.hp<=45?'猛攻　':'')+forecast(leader));
  $('squad').replaceChildren(...s.enemies.slice(1).map(u=>{
   const b=document.createElement('button');
   b.className=target===u.p||!target&&s.focus===u.id?'on':'';
   b.disabled=!u.hp||s.over;
   b.innerHTML=meter(u.name,u.hp,u.max,'#ffb86d')+'<small>'+forecast(u)+'</small>';
-  b.onclick=()=>focusEnemy(u);return b
+  b.onclick=()=>{markUnit(u);focusEnemy(u)};return b
  }))
 }
 function render(){
@@ -2096,7 +2107,7 @@ function paint(allowed){
   }
  }
  const active=s.ap>0&&!s.over,origin=from||s.p;
- if(!s.over&&!target&&!current?.basic&&s.enemies[s.focus]?.hp)disc(s.enemies[s.focus].p,.64,'#ffea8945','#ffeb9b',2);
+
  const attacking=active&&mode==='attack'&&current?.basic;
  const moving=active&&mode==='move',showCells=active&&mode!=='idle'&&range()>0;
  const stroke=showCells?'#d7f8ef88':'#e3f5e84f';
@@ -2135,7 +2146,7 @@ function paint(allowed){
  if(active){
   for(const i of allowed){
    if(attacking)plane(square(...i,.49),.04,'#ff252582','#ffd9c6',2.5);
-   else disc(i,.61,'#2eeaff33','#8cffff',2)
+   else plane(square(...i,.46),.018,'#2eeaff33','#8cffff',2)
   }
   if(from)disc(from,.57,'#ffc03144','#ffdf77',2);
   if(target&&mode!=='move'){
@@ -2146,14 +2157,14 @@ function paint(allowed){
     for(const p of path.slice(1,-1))disc(p,.05,'#fff1bd');
    }
    const marker=path.at(-1);
-   disc(marker,.52,'#ffc03150','#ffe699',2);
-   disc(marker,.11,'#fff2c1','#664613',1)
+   plane(square(...marker,.48),.03,'#ffc03150','#ffe699',2);
+   if(!enemyAt(marker)&&marker!==s.p)disc(marker,.11,'#fff2c1','#664613',1)
   }
  }
  g.restore();
  objectHits=[];
  for(let i of order){
-  let [a,b]=i;glow(a+.1,b+.12,.81,'#071620cc');plane(ring(a+.14,b+.15,.41),.014,'#18202649')
+  if(!obj(i))continue;  let [a,b]=i;glow(a+.1,b+.12,.81,'#071620cc');plane(ring(a+.14,b+.15,.41),.014,'#18202649')
  }
  function crate(a,b,metal){
   const c=metal?iron:wood,beam=metal?[178,196,199]:[226,157,81];
@@ -2186,13 +2197,25 @@ function paint(allowed){
  }
  faceHits=[];
  const hpBars=[];
+ function baseMarker(p,unit,lift,color,base){
+  const [a,b]=p;
+  glow(a,b,.85,color+'aa');
+  prism(ring(a,b,.47,32),lift,lift+.08,[34,38,51]);
+  prism(ring(a,b,.46,32),lift+.08,lift+.14,base);
+  plane(ring(a,b,.39,32),lift+.142,unit===s?'#0e4457':unit===s.ally?'#145340':'#5e272c',color,1.8)
+ }
+ function arrowMarker(p,unit,lift){
+  const angle=unit.facing??-Math.PI/2;
+  plane([offset(p,angle,.83),offset(p,angle-.26,.52),offset(p,angle+.26,.52)],lift+.15,'#ffe299','#462d13',1.4)
+ }
  function standee(i,u){
   const j=u?1:0,infantry=!!u?.id;
   const [a,b]=i,color=infantry?'#ffb86d':j?'#ff7963':'#65efff',base=j?[236,81,55]:[38,185,223];
   const [cx,cy,m]=P(a,b,!u&&s.top?elevation(s.top)+.15:.15),img=infantry&&spearman.naturalWidth?spearman:portraits[j];
   const lift=u?0:elevation(s.top);
-  glow(a,b,.85,color+'aa');prism(ring(a,b,.47,32),lift,lift+.08,[34,38,51]);prism(ring(a,b,.46,32),lift+.08,lift+.14,base);
-  plane(ring(a,b,.39,32),lift+.142,j?'#5e272c':'#0e4457',color,1.8);
+  const marked=s.marker===(u?u.id:'self');
+  if(marked)baseMarker(i,u||s,lift,color,base);
+
 
   const barW=Math.round(clamp(m*1.15,24,68)),barH=m<36?6:8;
   const maxHeight=Math.min(((infantry?1.88:j?2.14:1.95)-clamp((camera.pitch-62)/28,0,1)*(infantry?.87:1.02))*m,Math.max(m*.78,cy-barH-5)),width=img?Math.min(maxHeight*img.width/img.height,m*1.54):m;
@@ -2204,6 +2227,7 @@ function paint(allowed){
    g.imageSmoothingQuality="high";g.drawImage(img,lx,ty,width,height);g.restore();
    faceHits.push({i,lx,ty,width,height})
   }else {g.fillStyle='#fff';g.textAlign='center';g.font='bold '+m*.5+'px sans-serif';g.fillText(j?'敵':'自',cx,cy)}
+  if(marked)arrowMarker(i,u||s,lift);
   if(cy>0&&ty<H&&lx<W&&lx+width>0){
    hpBars.push({x:clamp(Math.round(cx-barW/2),2,W-barW-2),y:Math.max(2,Math.floor(ty)-barH-3),
     w:barW,h:barH,color,id:u?.id,value:u?u.hp/u.max:s.hp/maxHP()})
@@ -2214,7 +2238,7 @@ function paint(allowed){
   objectHits.push({i,h:P(a,b,o?.k==='pillar'?1.62:o?.k==='barrel'?.78:o?.65:.15)[1]});
   if(!o){
    const foe=enemyAt(i);
-   if(foe){const angle=foe.facing;plane([offset(i,angle,.8),offset(i,angle-.25,.51),offset(i,angle+.25,.51)],.04,'#ffd597','#352421')}
+
    standee(i,foe);continue
   }
   if(gearTypes[o.k]){
@@ -2236,9 +2260,12 @@ function paint(allowed){
  const [x,y]=P(...o.p,.15);g.save();g.fillStyle='#132436';g.fillRect(x-16,y-8,32,16);g.fillStyle='#ffe2a1';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(o.type,x,y+4);g.restore()
  }
  if(s.ally?.hp){
-  const [x,z]=s.ally.p;prism(ring(x,z,.42),0,.16,[62,178,121]);
+  const [x,z]=s.ally.p;
+  if(s.marker==='ally')baseMarker(s.ally.p,s.ally,0,'#85f2aa',[62,178,121]);
   const [px,py,m]=P(x,z,.18),pic=appearances[(build.look+1)%4];
   if(pic){g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(pic,px-m*.42,py-m*1.5,m*.84,m*1.5);g.restore()}
+  faceHits.push({i:s.ally.p,lx:px-m*.42,ty:py-m*1.5,width:m*.84,height:m*1.5});
+  if(s.marker==='ally')arrowMarker(s.ally.p,s.ally,0);
   hpBars.push({x:px-15,y:py-m*1.5-9,w:30,h:6,color:'#85f2aa',value:s.ally.hp/35})
  }
  // Keep the selected path legible behind props, even at shallow angles.
@@ -2381,29 +2408,38 @@ function setupTable(){
   if(dragged||pointer.button!==0||e.type!=='pointerup')return;
   const bounds=canvas.getBoundingClientRect(),a=e.clientX-bounds.left,b=e.clientY-bounds.top;
   const raw=toWorld(a,b),p=raw&&inside(raw)?pointAt(raw):null;
+  const pickFace=boardHit(a,b,p).figure;
+  const at=q=>!q?null:q===s.p?s:s.ally?.hp&&dist(q,s.ally.p)<EPS?s.ally:enemyAt(q);
+  const unit=mode==='idle'?(at(pickFace?.i)||at(p)):at(p);
+  markUnit(unit);
+  if(mode==='idle'&&unit){
+   if(unit===s.ally){set('info','味方　HP '+unit.hp+' / 35　｜　'+cellName(unit.p));return}
+   return tap(unit.p)
+  }
   if(mode==='move'){
    if(!p||!inside(p))return;
    const hit=movementHit(a,b,p);
    if(hit.enemy)return focusEnemy(hit.enemy);
    return tap(hit.point)
   }
+  const selectAndTap=q=>{markUnit(at(q));return tap(q)};
   const {figure,body,picks}=boardHit(a,b,p);
   const ground=mode==='g5'||from!==null;
   if(!ground){
-   if(body&&legal(body))return tap(body);
+   if(body&&legal(body))return selectAndTap(body);
    const hit=picks.find(o=>legal(o.i));
-   if(hit)return tap(hit.i);
-   if(figure&&legal(figure.i))return tap(figure.i)
+   if(hit)return selectAndTap(hit.i);
+   if(figure&&legal(figure.i))return selectAndTap(figure.i)
   }
   if(from&&mode!=='place'){
    const atFeet=p&&nearest(p);
-   if(atFeet&&dist(atFeet.p,p)<BODY*1.5)return tap(atFeet.p);
-   if(enemyAt(figure?.i))return tap(figure.i)
+   if(atFeet&&dist(atFeet.p,p)<BODY*1.5)return selectAndTap(atFeet.p);
+   if(enemyAt(figure?.i))return selectAndTap(figure.i)
   }
-  if(!p||!inside(p)){if(figure)tap(figure.i);return}
-  if(mode==='g5')return tap(p);
-  if(ground)return tap(body||p);
-  tap(body||picks[0]?.i||figure?.i||p)
+  if(!p||!inside(p)){if(figure)selectAndTap(figure.i);return}
+  if(mode==='g5')return selectAndTap(p);
+  if(ground)return selectAndTap(body||p);
+  selectAndTap(body||picks[0]?.i||figure?.i||p)
  }
  // Keyboard aim follows the view; Tab still moves among the action controls.
  canvas.addEventListener('keydown',e=>{
@@ -2802,6 +2838,7 @@ function fieldEnd(){
  const f=s.field,a=s.ally;
  if(a.hp&&!a.faint&&(!a.leg||a.fix||a.brace)&&!a.silence){
  const foe=nearest(a.p);
+ if(foe&&dist(foe.p,a.p)<=4)turnToward(a,foe.p);
  if(foe&&dist(foe.p,a.p)<=4){log('味方が援護！');hit(foe,6)}
  }
  if(a.hp&&(a.bleed||a.poison)){a.hp=Math.max(0,a.hp-(a.bleed?2:0)-(a.poison?2:0));log('味方に継続ダメージ。残りHP '+a.hp)}
@@ -2856,6 +2893,8 @@ function openField(tab,keep=false){
     $('sheet').close();s.ap-=chosen.tu;f.ex-=chosen.ex;
     log(chosen.name+' ｜ '+chosen.tu+' TU '+chosen.fee);
     if(tab!=='打撃術'){f.spin=f.chain=false;f.last=''}
+    if(tab==='打撃術'&&chosen.name!=='引き手'||tab==='所持品'&&['発砲','小石を投げる','矢を射る'].includes(chosen.name))turnToward(s,u.p);
+    if(tab==='医術')turnToward(s,[s,s.ally,u][patient].p);
     chosen.fn();cleanup();if(!check())choose('idle')
    },'gold').disabled=!!chosen.reason;return
   }
