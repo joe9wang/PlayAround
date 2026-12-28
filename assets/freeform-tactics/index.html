@@ -613,6 +613,25 @@ body:has(.config[open]){overflow:hidden}
 #inspectTrack i{display:block;background:var(--ink);height:100%}
 #inspectDetail{grid-column:1/-1;line-height:1.5;border-top:1px solid #ffffff1c;padding-top:5px;overflow-wrap:anywhere}
 @media(max-width:770px){#inspectPanel{padding:5px 9px;gap:3px 9px}#inspectDetail{padding-top:3px}}
+#families button{justify-content:center;min-height:48px;font-size:15px;position:relative}
+#families button:after{display:none}
+#families button[data-family]:after{display:block;position:absolute;right:11px}
+#families button[data-family=free]{--tint:#ffdb8b;color:#ffe2a4;border-color:#b68a45;background:linear-gradient(115deg,#493821,#30281e)}
+#families button[data-family=free]:is(:hover,[aria-expanded=true]){background:#594326;border-color:#ffdb8b}
+#families button.on,#sparkTab.on{border-color:#75d6d8;background:#20474e;color:#affafa}
+#techTabs,#bagTabs,#situational{display:flex;gap:6px}
+#techTabs{margin-bottom:6px}
+#situational{grid-column:1/-1}
+#techTabs button,#bagTabs button,#situational button{flex:1;padding:6px 4px;min-height:38px;font-size:13px}
+#bagTabs{flex-direction:column}
+#situational button{color:#f6d89c;border-color:#806943}
+#options:empty{display:none}
+#act #ok[hidden]+#end{grid-column:1/-1}
+#commands[data-open=free]{--tint:var(--gold)}
+#options small{display:block}
+@media(max-width:420px){#families button{min-height:42px;font-size:14px}}
+#battleTools[open]{display:grid;gap:6px}
+#battleTools #again{width:100%}
 </style>
 <header><h1>FREEFORM TACTICS</h1><div class="row"><button id="cancelEdit" hidden>戦闘に戻る</button><button id="create" hidden>キャラ作成</button><button id="help">遊び方</button></div></header>
 <main id="creator" aria-labelledby="creationTitle">
@@ -733,36 +752,31 @@ body:has(.config[open]){overflow:hidden}
  <div id="inspectIcon" aria-hidden="true"><span id="foeImage"></span><img id="lancerThumb" alt=""><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path id="propGlyph"/></svg></div>
  <div id="inspectData"><div id="inspectHeading"><b id="inspectName"></b><span id="inspectWhere"></span></div>
  <div id="inspectValue"></div><div id="inspectTrack"><i></i></div></div>
- <div id="inspectDetail"></div>
+ <div id="inspectDetail"></div><div id="situational" hidden></div>
 </div>
-<div><button id="gear" aria-label="装備・接近"></button><small id="statusLine"></small></div>
-<div id="fieldBar"><button id="medBtn"></button><button id="extraBtn" aria-label="打撃術とEX"></button><button id="packBtn"></button></div><div id="commands">
- <div id="families" role="group" aria-label="アクションの種類">
-  <button data-family="basic" aria-controls="choices" aria-expanded="false">
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l4 1 10 11-3 3L4 7zM13 20l7-7m-3.5 3.5 5 5M20 3l-4 1-2 2.5 3.5 3 2-2.5zM4 13l7 7m-4-3-5 5m4-7 3-3"/></svg>基本アクション
-  </button>
-  <button data-family="learned" aria-controls="choices" aria-expanded="false">
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg>習得アクション
-  </button>
-  <button data-family="free" aria-controls="choices" aria-expanded="false">
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22 16 8m-10 10C4 9 15 2 22 2l-2 7-5 2 3 1q-4 6-12 6Z"/></svg>フリーアクション
-  </button>
-  <button data-family="spark" aria-controls="choices" aria-expanded="false">
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.4 7L19 13l-6.6 2.6L10 23l-2.5-7.4L1 13l6.5-3zM19 1v6m-3-3h6m-2 14v4m-2-2h4"/></svg>閃き<span id="sparkCount"></span>
-  </button>
+<small id="statusLine"></small>
+<div id="commands">
+ <div id="families" role="group" aria-label="行動">
+  <button data-destination><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21l5-5m-4-4 6-6 7 1 1 7-6 6M14 3l7 0 0 7M21 3 10 14"/></svg>移動</button>
+  <button data-basic-attack><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l5-5m-4-3 7 7M7 14 18 3h3v3L10 17"/></svg>攻撃</button>
+  <button data-skill="guard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM12 6v11"/></svg>防御</button>
+  <button data-family="learned" aria-controls="choices" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg>技</button>
+  <button data-family="bag" aria-controls="choices" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V4q0-2 4-2t4 2v2M4 10q0-4 4-4h8q4 0 4 4v10H4ZM4 12h16M12 11v3"/></svg>所持品</button>
+  <button data-family="free" aria-controls="choices" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l2.4 7L19 13l-6.6 2.6L10 23l-2.5-7.4L1 13l6.5-3zM19 1v6m-3-3h6"/></svg>自由行動</button>
  </div>
  <div id="choices" hidden>
-  <div id="categories" role="group" aria-label="基本アクション" hidden></div>
+  <div id="techTabs" hidden><button id="medBtn"></button><button id="extraBtn"></button><button id="sparkTab">閃き <span id="sparkCount"></span></button></div>
+  <div id="bagTabs" hidden><button id="gear"></button><button id="packBtn"></button></div>
   <div id="options"></div>
  </div>
 </div>
 <div id="tip" aria-live="polite"><strong id="title"></strong><div id="prompt"></div><div id="math"></div><button hidden id="clearPlan">選び直す</button></div>
 <div id="act"><button class="gold" id="ok">実行</button><button id="end">ターン終了</button></div>
-<details open><summary>戦闘ログ</summary><div id="history"></div></details>
-<details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
-<details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
+<details><summary>戦闘ログ</summary><div id="history"></div></details>
+<details id="battleTools"><summary>その他・再戦</summary><details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
+<details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button></details>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.26</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.27</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -1196,7 +1210,7 @@ function cleanup(){
  if(s.held&&(!s.held.u.hp||dist(s.p,s.held.u.p)>1+EPS||s.bound[s.held.hand])){s.held=null;log('掴みを解除。')}
  if(s.top&&(!s.items.includes(s.top)||dist(s.top.i,s.p)>EPS))s.top=null;
 }
-function armory(){
+function armory(pick=null){
  const tasks=[];
  const add=(name,ap,desc,fn,why='')=>tasks.push({name,ap,desc,fn,why:why||(ap>s.ap?'TU不足':'')});
  const space=[0,1].filter(freeHand);
@@ -1213,16 +1227,19 @@ function armory(){
   add(n+'を落とす',0,'足元に置く',()=>dropGear(o,s.p),why)
  }
  if(s.hands[0]!==s.hands[1])add('左右を持ち替える',1,'右手と左手の装備を交換',()=>s.hands.reverse(),s.held||s.bound.some(Boolean)?'掴み・拘束中':'');
+ if(pick?.k)tasks.length=0;
  const near=s.items.filter(o=>gearTypes[o.k]&&dist(o.i,s.p)<=1+EPS);
  for(const o of [...s.bag,...near]){
+  if(pick?.k&&o!==pick)continue;
   const floor=near.includes(o),why=heavy(o.k)?space.length<2?'両手が必要':'':!space.length?'空いた手が必要':'';
   for(const h of heavy(o.k)||!space.length?[0]:space){
    add(gearName(o)+(floor?'を拾う':'を装備'),1,(heavy(o.k)?'両手':handName(h))+' ｜ 耐久 '+o.hp+(floor?' ｜ '+meters(dist(s.p,o.i)):''),
    ()=>{detach(o);delete o.i;s.hands[h]=o;if(heavy(o.k))s.hands[1]=o},why||(floor&&objects[o.k][1]>stat(0)+1?'筋力不足':''))
   }
  }
+
  const u=selectedEnemy();
- if(u&&!s.down&&dist(s.p,u.p)>1){
+ if(!pick?.k&&u&&!s.down&&dist(s.p,u.p)>1){
   let path=approachPath(s.p,u.p,Infinity);
   if(path&&path.length>1){
    path=trim(path,move());
@@ -1303,7 +1320,7 @@ function basicAttack(){
  const weapons=held.filter(a=>a.o.k!=='shield');
  const choices=weapons.length?weapons:held.length?held:all.filter(a=>a.id==='punch');
  const a=choices.find(x=>!blocked(x))||choices[0],why=blocked(a);
- if(why){choose('idle');set('title',a.name);set('prompt',why+'。');return}
+ if(why){choose('idle');$('tip').hidden=false;$('clearPlan').hidden=false;set('title',a.name);set('prompt',why+'。');return}
  current={...a,basic:true};
  db.attack=[a.name,a.ap,0,'赤い輪の敵か物体を選択。'];
  choose('attack');
@@ -1404,7 +1421,7 @@ function comboMenu(u=selectedEnemy(),prefill=[]){
  const suggestions=[[first('sweep'),first('stomp')],[first('grab'),first('kick')],[first('punch'),'guard'],['cut',first('kick')],['g7','追撃']];
  const pick=suggestions.filter(pair=>pair.every(k=>pool.some(x=>x.key===k))&&pair.reduce((n,k)=>n+pool.find(x=>x.key===k).ep,0)<=s.ep&&(!pair[1].startsWith('stomp')||dist(s.p,u.p)<=1)&&readyStep(pool.find(x=>x.key===pair[0]),u)&&pair.reduce((n,k)=>n+pool.find(x=>x.key===k).ap,0)<=s.ap);
  const defaults=prefill.length?prefill:pick[0]||[];
- modal('<div class="spread"><h2>コンボを組む</h2><button data-close>閉じる</button></div>'+selectHTML(p,u.p)+'<p class="dim">同じ敵に最大3手。各手の直前に条件を再判定し、成立しない手から先は消費しません。</p><div id="pairs" class="row"></div>'+[0,1,2].map(j=>'<label class="aim">'+(j+1)+'手目<select class="step"><option value="">選択なし</option>'+pool.map(x=>'<option value="'+x.key+'" '+(x.key===defaults[j]?'selected':'')+'>'+x.name+'　'+x.ap+' TU'+(x.ep?'・'+x.ep+' MP':'')+'</option>').join('')+'</select></label>').join('')+'<details><summary>この組み合わせに名前を付ける</summary><label>登録名（任意）<input maxlength="18" id="comboName" placeholder="例　杖術・地崩し"></label><small>確認へ進むと登録。フリーアクションで呼び出せます。</small></details><p id="checkPair"></p><button id="readyPair" class="gold">実行前の確認へ</button>');
+ modal('<div class="spread"><h2>コンボを組む</h2><button data-close>閉じる</button></div>'+selectHTML(p,u.p)+'<p class="dim">同じ敵に最大3手。各手の直前に条件を再判定し、成立しない手から先は消費しません。</p><div id="pairs" class="row"></div>'+[0,1,2].map(j=>'<label class="aim">'+(j+1)+'手目<select class="step"><option value="">選択なし</option>'+pool.map(x=>'<option value="'+x.key+'" '+(x.key===defaults[j]?'selected':'')+'>'+x.name+'　'+x.ap+' TU'+(x.ep?'・'+x.ep+' MP':'')+'</option>').join('')+'</select></label>').join('')+'<details><summary>この組み合わせに名前を付ける</summary><label>登録名（任意）<input maxlength="18" id="comboName" placeholder="例　杖術・地崩し"></label><small>確認へ進むと登録。自由行動で呼び出せます。</small></details><p id="checkPair"></p><button id="readyPair" class="gold">実行前の確認へ</button>');
  const steps=[...$('sheet').querySelectorAll('.step')],keys=()=>steps.map(el=>el.value).filter(Boolean);
  for(const ks of pick.slice(0,3)){
   const b=document.createElement('button');b.textContent=ks.map(keyName).join(' → ');b.onclick=()=>{steps.forEach((el,i)=>el.value=ks[i]||'');checkPair()};$('pairs').append(b)
@@ -1436,7 +1453,7 @@ function readRecipes(){
 }
 function freeInput(){
  const u=selectedEnemy();
- modal('<div class="spread"><h2>フリーアクション</h2><button data-close>閉じる</button></div><div class="two"><button id="objectFlow">物体と能力を組む</button><button id="bodyFlow">部位から選ぶ</button></div><h3>行動を言葉で指定</h3><label>対象と動作を入力。連携は「→」で区切る。<input id="phrase" maxlength="90" placeholder="槍兵1に足払い → 踏みつけ"></label><p class="dim">現在の対象は '+u.name+'。使える動作を端末内の辞書から探します。登録した組み合わせはこのブラウザに保存します。</p><div class="row" id="savedActions"></div><div class="row" id="records"></div><p id="parsed" role="status"></p><button class="gold" id="resolve">行動を確認</button>');
+ modal('<div class="spread"><h2>自由行動</h2><button data-close>閉じる</button></div><div class="two"><button id="objectFlow">物体と能力を組む</button><button id="bodyFlow">部位から選ぶ</button></div><h3>行動を言葉で指定</h3><label>対象と動作を入力。連携は「→」で区切る。<input id="phrase" maxlength="90" placeholder="槍兵1に足払い → 踏みつけ"></label><p class="dim">現在の対象は '+u.name+'。使える動作を端末内の辞書から探します。登録した組み合わせはこのブラウザに保存します。</p><div class="row" id="savedActions"></div><div class="row" id="records"></div><p id="parsed" role="status"></p><button class="gold" id="resolve">行動を確認</button>');
  $('objectFlow').onclick=free;$('bodyFlow').onclick=()=>menuAttack();
  const saved=readRecipes();
  for(const r of saved){
@@ -1489,6 +1506,7 @@ function markUnit(unit,q){
  renderSelection();repaint()
 }
 function reset(){
+ $('battleTools').open=false;
  motions.clear();$('battle').inert=false;
  $('flash').className='';
  s={walked:0,turn:1,p:[-.5,3],enemies:squad(),focus:null,hp:maxHP(),ep:maxEP(),ap:10,guard:false,
@@ -1612,7 +1630,7 @@ function hurt(n,u){if(u.read){n=Math.ceil(n/2);u.read=0}
  s.hp=Math.max(0,s.hp-reduced);afterWound(s);log(u.name+' から '+(s.guard?'防御成功。':'')+reduced+' ダメージを受けた。')
 }
 const db={
- idle:['行動を選択',0,0,'基本アクションから移動や攻撃を選べます。'],
+ idle:['行動を選択',0,0,'移動や攻撃を選べます。'],
 
  move:['移動',1,0,'行き先を指定すると、距離と障害物に合わせて経路を提案。岩・石柱・箱を選ぶと登れます。'],attack:['攻撃',1,0,'近くの敵か物体を選ぶ。'],guard:['防御',1,0,'このターンの被ダメージを75%軽減。'],
  carry:['投げる・置く',2,0,'近くの物体を選び、次に敵か空いた場所を選ぶ。'],
@@ -1764,7 +1782,7 @@ function movementPlan(i){
 
 function pickDestination(i){
  const {routes,reason,blocked}=journeys(i);
- family=category='';movePointer=null;detour=blocked||null;moveNotice=reason||'';
+ family='';movePointer=null;detour=blocked||null;moveNotice=reason||'';
  target=routes.length?i:null;
  render()
 }
@@ -1802,7 +1820,7 @@ function renderJourney(){
 
 function choose(id){
  const fromMenu=!!family;
- family=category='';
+ family='';
  sequence=null;
  if(id==='attack'&&!current)return menuAttack();
  if(id!=='attack')current=null;
@@ -1874,17 +1892,17 @@ function run(){
 function meter(name,val,max,c){return '<div><div class="spread"><b>'+name+'</b><small>'+val+' / '+max+'</small></div><div class="meter"><i style="width:'+100*val/max+'%;background:'+c+'"></i></div></div>'}
 // Switching action families exits movement without spending resources.
 const families=[...$('families').children];
-let family='',category='';
+let family='';
 const strikeGoal=()=>Math.max(2,4-Math.floor(stat(3)/3));
 const discoveries={
  '二連斬り':()=>['命中 '+Math.min(s.hits,strikeGoal())+' / '+strikeGoal(),'身体や武器で敵にダメージを与える。必要な回数は知力で変わります。'],
  '受け流し':()=>['防御 '+Math.min(s.blocks,2)+' / 2','防御中に敵の攻撃を2回受ける。'],
- '投擲術':()=>['物を敵に当てる','「基本アクション → 利用」で物体を選び、敵に投げ当てる。'],
+ '投擲術':()=>['物を敵に当てる','「自由行動 → 投げる・置く」で物体を選び、敵に投げ当てる。'],
  '衝撃破砕':()=>['衝突させる','突進の進路を物で塞ぐか、体当たりや風圧で敵を障害物にぶつける。'],
  '追撃':()=>['転倒を狙う','足払いなどで転倒させた敵に、続けて攻撃を当てる。'],
  '連鎖電撃':()=>['水と雷','水たまりを通った敵や、水の上にいる敵に雷撃を当てる。'],
  '火炎拡散':()=>['油と炎','点火で油樽か地面の油に火をつける。'],
- '重力落石':()=>['上から落とす','「フリーアクション → 物体と能力」で重力を選び、物体を敵の上に落とす。']
+ '重力落石':()=>['上から落とす','「自由行動 → 物体と能力」で重力を選び、物体を敵の上に落とす。']
 };
 function command(label,sub,fn){
  const b=document.createElement('button');b.textContent=label;b.onclick=fn;
@@ -1923,64 +1941,54 @@ function sparkDetails(id){
  }else if(id==='受け流し'){
   const b=skill('guard','防御を選ぶ');b.id='sparkUse';$('sheet').append(b)
  }else{
-  const [tab,sub]=({
-   '二連斬り':['free'],'投擲術':['basic','利用'],
-   '衝撃破砕':['basic','利用'],'追撃':['free'],'重力落石':['free']
+  const [tab]=({
+   '二連斬り':['free'],'投擲術':['free'],
+   '衝撃破砕':['free'],'追撃':['free'],'重力落石':['free']
   })[id]||['learned'];
-  const b=command((sub|| (tab==='free'?'フリーアクション':'習得アクション'))+'を開く','',()=>{
-   $('sheet').close();openFamily(tab,sub)
+  const b=command((tab==='free'?'自由行動':'技')+'を開く','',()=>{
+   $('sheet').close();openFamily(tab)
   });
   b.id='sparkUse';$('sheet').append(b)
  }
 }
-function openFamily(next,sub=''){
- if(mode==='move'||mode==='guard'&&!sequence||current?.basic)choose('idle');
- family=next;category=sub;renderCommands();
- if(!family)return;
- const box=$('choices').getBoundingClientRect();
- if(box.bottom>innerHeight-65)$('commands').scrollIntoView({block:'center'})
+function openFamily(next){
+ if(mode!=='idle')choose('idle');
+ family=next;
+ renderSelection();
+ if(next==='spark')s.fresh=false;
+ renderCommands();
+ if(family&&$('choices').getBoundingClientRect().bottom>innerHeight-65)$('commands').scrollIntoView({block:'center'})
 }
 function renderCommands(){
  if(s.over)family='';
  const ids=Object.keys(discoveries),known=s.known.filter(k=>Object.hasOwn(discoveries,k));
- set('sparkCount',s.fresh?'NEW':known.length+' / '+ids.length);
+ const tech=family==='spark'||family==='learned';
+ set('sparkCount',s.fresh?'NEW':known.length+'/'+ids.length);
  $('sparkCount').classList.toggle('fresh',!!s.fresh);
+ $('sparkTab').classList.toggle('on',family==='spark');
  for(const b of families){
-  b.setAttribute('aria-expanded',b.dataset.family===family);b.disabled=s.over
+  const id=b.dataset.family,guard=b.dataset.skill==='guard';
+  if(id)b.setAttribute('aria-expanded',id==='learned'?tech:family===id);
+  b.disabled=s.over||(!id&&(!s.ap||guard&&(s.guard||s.ap<cost('guard'))));
+  b.classList.toggle('on',guard?mode==='guard':b.hasAttribute('data-destination')?mode==='move':b.hasAttribute('data-basic-attack')&&mode==='attack'&&!!current?.basic)
  }
  $('commands').dataset.open=family;
  $('choices').hidden=!family;
- $('categories').hidden=family!=='basic';
+ $('techTabs').hidden=!tech;
+ $('bagTabs').hidden=family!=='bag';
  const options=$('options');options.replaceChildren();
  if(!family)return;
- const show=(cols,...items)=>{
-  options.style.setProperty('--cols',cols);options.append(...items)
- };
- const attack=filter=>()=>menuAttack(selectedEnemy()?.p,filter);
- const powers=()=>build.d.map(i=>skill('g'+i));
- if(family==='basic'){
-  for(const b of $('categories').children){
-   if(b.dataset.skill==='guard'){
-    b.disabled=s.guard||s.ap<cost('guard');
-    b.title=s.guard?'防御中':db.guard[3];
-    continue
-   }
-   if(b.matches('[data-destination],[data-basic-attack]')){b.disabled=!s.ap;continue}
-   b.classList.toggle('on',b.textContent===category);b.setAttribute('aria-expanded',b.textContent===category)
-  }
-  switch(category){
-
-   case '利用':show(3,skill('carry','投げる・置く'),command('掴む・押す','接触する',attack(3)),command('持ち物','拾う・装備',armory));break
-  }
- }else if(family==='learned'){
-  show(known.length?3:2,skill('cut'),...powers(),...known.map(id=>skill(id,'✦ '+id)))
+ const show=(...items)=>options.append(...items);
+ if(family==='learned'){
+  show(skill('cut'),...build.d.map(i=>skill('g'+i)),...known.map(id=>skill(id,'✦ '+id)))
  }else if(family==='free'){
-  show(2,command('言葉で指定','入力・登録した行動',freeInput),command('物体と能力','投げる・設置する',free),
-   command('詳細攻撃','武器・身体・接触',attack(4)),command('コンボ','動作をつなぐ',()=>comboMenu()));
-  for(const b of options.children)b.disabled=!s.ap
+  show(command('言葉で指定','入力・登録した行動',freeInput),command('物体と能力','投げる・設置する',free),
+   command('詳細攻撃','武器・身体・接触',()=>menuAttack(selectedEnemy()?.p,4)),command('コンボ','動作をつなぐ',()=>comboMenu()),
+   skill('carry','投げる・置く'),command('掴む・押す','接触する',()=>menuAttack(selectedEnemy()?.p,3)));
+  for(const b of options.children)if(!s.ap)b.disabled=true
  }else if(family==='spark'){
   const ordered=[...known].reverse().concat(ids.filter(id=>!known.includes(id)));
-  show(2,...ordered.map(id=>{
+  show(...ordered.map(id=>{
    const learned=known.includes(id);
    const b=command((learned?'✦ ':'')+id,learned?'習得済み · 技を見る':requiredDomain(id)?'要・'+requiredDomain(id)+'の特殊能力':discoveries[id]()[0],()=>sparkDetails(id));
    b.classList.toggle('unlocked',learned);return b
@@ -1989,27 +1997,46 @@ function renderCommands(){
 }
 for(const b of families)b.onclick=()=>{
  const next=b.dataset.family;
- if(next==='spark')s.fresh=false;
- openFamily(family===next?'':next)
+ if(next){$('tip').hidden=true;return openFamily(family===next||next==='learned'&&family==='spark'?'':next)}
+ if(b.hasAttribute('data-basic-attack')){
+  basicAttack();
+  const p=s.enemies[s.marker]?.p||s.inspected?.i;
+  if(p&&mode==='attack'&&legal(p))tap(p);
+  return
+ }
+ choose(b.dataset.skill||'move');canvas.focus({preventScroll:true})
 };
-for(const name of ['移動','攻撃','防御','利用']){
- const direct=name!=='利用';
- const b=command(name,'',direct?()=>{
-  if(name==='攻撃')return basicAttack();
-  choose(name==='防御'?'guard':'move');canvas.focus({preventScroll:true})
- }:()=>openFamily('basic',category===name?'':name));
- if(name==='移動')b.dataset.destination='';
- else if(name==='攻撃')b.dataset.basicAttack='';
- else if(name==='防御')b.dataset.skill='guard';
- else b.setAttribute('aria-controls','options');
- $('categories').append(b)
-}
+$('sparkTab').onclick=()=>openFamily(family==='spark'?'learned':'spark');
 $('commands').onkeydown=e=>{
  if(e.key==='Escape'&&family){
-  const root=families.find(b=>b.dataset.family===family);
-  openFamily('');root.focus()
+  const root=families.find(b=>b.dataset.family===(family==='spark'?'learned':family));
+  openFamily('');root?.focus()
  }
 };
+// Reuse movement, lifting and equipment rules for actions on the selected prop.
+function objectActions(o){
+ const row=$('situational');row.replaceChildren();row.hidden=true;
+ if(!o||s.over||mode!=='idle'||!s.ap||family)return;
+ const add=(label,fn)=>row.append(command(label,'',fn));
+ if(!o.k){
+  if(dist(s.p,o.p)<=1.5)add('回収する',()=>openField('所持品'))
+ }else{
+  const p=o.i,d=dist(s.p,p);
+  if(gearTypes[o.k]&&d<=1+EPS&&objects[o.k][1]<=stat(0)+1&&[0,1].filter(freeHand).length>=(heavy(o.k)?2:1))add('拾う',()=>armory(o));
+  if(perch(o)&&journeys(p).routes.length)add('登る',()=>{choose('move');pickDestination(p)});
+  if(cargo(p)&&!s.down&&s.ap>=cost('carry')&&[0,1].some(freeHand)){
+   add('投げる・置く',()=>{choose('carry');tap(p)})
+  }
+  if(!row.childElementCount&&d>1){
+   const path=approachPath(s.p,p,Infinity);
+   if(path?.length>1){
+    const q=path.slice(1).reverse().find(i=>journeys(i).routes.length);
+    if(q)add('近づく',()=>{choose('move');pickDestination(q)})
+   }
+  }
+ }
+ row.hidden=!row.childElementCount
+}
 function stance(u){
  if(u.stun||u.intent.kind==='転倒')return '転倒';
  if(u.slow||s.held?.u===u&&['接近','突進'].includes(u.intent.kind))return '停止';
@@ -2069,6 +2096,7 @@ function renderSelection(){
   kind='prop';glyph='item';name=o.type;value='落とし物';detail='1.5m以内で「所持品」から回収できます。'
  }
  panel.hidden=kind==='idle';
+ objectActions(o);
  panel.dataset.kind=kind;
  $('propGlyph').setAttribute('d',fieldGlyphs[glyph]||fieldGlyphs.item);
  set('inspectName',name);set('inspectValue',value);set('inspectDetail',detail);
@@ -2092,7 +2120,7 @@ function render(){
  const distance=range()?'　'+meters(range()):'';
  set('title',s.over?'戦闘終了':!s.ap?'行動完了':mode==='idle'?'行動を選択':db[mode][0]+'　'+cost(mode)+' TU'+(db[mode][2]?' / '+db[mode][2]+' MP':'')+distance);
  let hint=db[mode][3];
- if(s.training&&s.turn===1&&mode==='idle')hint='基本アクションの「攻撃」で槍兵1と接近戦。';
+ if(s.training&&s.turn===1&&mode==='idle')hint='「攻撃」で槍兵1と接近戦。';
  if((mode==='carry'||recipe==='手'&&hauling())&&!freeHand(0)&&!freeHand(1))hint='装備から片手を空けてください。';
 
  if(from)hint=mode==='place'?'置きたい地点を指定。':'投げる地点か敵を選択。';
@@ -2102,6 +2130,9 @@ function render(){
  set('info',s.bonus?'✦ '+s.bonus+' を習得！ 今ターン初回は最低1 TUまで軽減':(active&&mode!=='idle'?db[mode][0]+distance+'　｜　':'')+(s.over?'戦闘終了':'最寄りの敵 '+meters(dist(s.p,nearest(s.p).p))+'　｜　敵を選択して行動を確認'));
  $('history').replaceChildren(...s.log.map(([n,t,l])=>{let d=document.createElement('div');d.className=l?'learn':'';d.textContent='T'+n+'　'+t;return d}));$('history').scrollTop=0;
  renderGear();renderJourney();
+ $('tip').hidden=mode==='idle'&&!s.over;
+ $('clearPlan').hidden=mode==='idle'||s.over;
+ $('ok').hidden=$('ok').disabled;
  if(!s.over&&mode==='idle'&&s.enemies[s.marker]?.hp)inspect(s.enemies[s.marker].p);
  if(sequence){
   const xs=sequence.keys.map(k=>catalogue().find(x=>x.key===k));
@@ -2575,6 +2606,7 @@ function setupTable(){
   const at=q=>!q?null:q===s.p?s:enemyAt(q);
   if(mode==='idle'){
    const q=figure?.i||picks.find(o=>obj(o.i))?.i||body||picks[0]?.i||p;
+   if(family)openFamily('');
    markUnit(at(q),q);
    if(q)return tap(q);
    set('info','キャラや物体を選択');return
@@ -2627,7 +2659,7 @@ function modal(html){
 }
 function free(){
  let powers=['手',...build.d.map(i=>styles[i]).filter(k=>['重力','金属','風'].includes(k)).map(k=>k==='金属'?'磁力':k)];
- modal('<h2>フリーアクション</h2><p>力と操作を組み合わせ、盤面で対象と移動先を選びます。</p><label>何を使う？<select id="power">'+powers.map(k=>'<option>'+k+'</option>').join('')+'</select></label><p><label>どう動かす？<select id="how"></select></label></p><div id="desc"></div><div class="two"><button data-close>戻る</button><button id="next" class="gold">対象を選ぶ</button></div>');
+ modal('<h2>自由行動</h2><p>力と操作を組み合わせ、盤面で対象と移動先を選びます。</p><label>何を使う？<select id="power">'+powers.map(k=>'<option>'+k+'</option>').join('')+'</select></label><p><label>どう動かす？<select id="how"></select></label></p><div id="desc"></div><div class="two"><button data-close>戻る</button><button id="next" class="gold">対象を選ぶ</button></div>');
  function describe(){
  let drop=$('how').value==='drop',q=$('power').value;
  let ap=drop?3:2,ep=q==='手'?0:drop?15:5;
@@ -2963,10 +2995,10 @@ function finish(){
  if(more)$('advance').onclick=()=>{exit();entry=next;reset()};
  $('retry').onclick=()=>{exit();reset()}
 }
-$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「戦場医で試す」で両手を空けて医術・打撃術をLv.5に設定。隣の欄で携行品を選択します。矢筒と弾薬ポーチには試作用の武器が付きます。</p><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。試作では医術・打撃術のLvで使用できる技が増えます。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選ぶと対応する初期技を覚えます。「なし」でも戦闘を開始でき、体術や投擲などの技を閃けます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。駒を押すと詳しい情報を確認できます。毎ターン10 TU。移動は経路1mごとに1 TU。通常攻撃などでEXを獲得します。</p><h3>行き先を決めて移動</h3><p>「基本アクション → 移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。移動にはMPを使いません。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 TUです。転倒中は起き上がりに1 TUを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。フリーアクションでは端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>1マス1m。水色は移動できるマス、金色は登れる足場です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。斜めは約1.41m。手番中の総移動距離を切り上げ、増えた分だけTUを支払います。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長を結ぶ直線上の空きマス →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤いマスが射程です。敵の頭上には ➜ 接近、» 突進、槍・剣は近接攻撃、! 大斬撃、× 転倒、Ⅱ 停止を表示。敵を押すと射程と詳細を確認できます。突進は行動開始時のあなたの位置を狙い、直進します。柱や箱に誘導すると激突して転倒。大斬撃は赤いマスに固定され、押し出すと中断できます。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>基本アクションの「防御」は自分が対象です。持ち替えは「装備」から選べます。習得アクションには領域技と覚えた技が並びます。フリーアクションの「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
+$('help').onclick=()=>$('battle').hidden?modal('<h2>キャラクター作成</h2><p>「戦場医で試す」で両手を空けて医術・打撃術をLv.5に設定。隣の欄で携行品を選択します。矢筒と弾薬ポーチには試作用の武器が付きます。</p><p>「画像を選ぶ」で端末の画像を立ち絵に使えます。背景が透明なPNGがおすすめです。画像は端末内で縮小し、戦闘開始時にこのブラウザに保存します。内蔵の立ち絵に戻すには、丸い絵を選びます。</p><p>「能力値」「技能」「特殊能力」「装備」のボタンから各設定を開きます。「決定」で反映し、「キャンセル」で元に戻せます。</p><p>能力値は11項目で合計55 pt。各1〜10の範囲でバーや＋／−を使って調整します。自由作成では各3から始まります。</p><p>技能は24種類で合計20 pt。各Lv0〜5で、1 ptごとに1 Lv上がります。試作では医術・打撃術のLvで使用できる技が増えます。</p><p>自動配分は振った分を残して、残りを補います。職業プリセットを選ぶと、能力値・技能・特殊能力・装備・職業名が切り替わります。選択中のアップロード画像はそのまま使えます。</p><p>特殊能力は1つ選ぶと対応する初期技を覚えます。「なし」でも戦闘を開始でき、体術や投擲などの技を閃けます。職業名や立ち絵は自由に変えられます。</p><p>「装備」で右手・左手・防具を選びます。威力は敵の防御や状況補正を含める前の値です。大剣と槍は両手を使います。</p><p>戦闘開始時に構成をこのブラウザに保存します。戦闘では鉄鎧の騎士団長を倒せば勝利です。</p><button data-close class="gold">作成に戻る</button>'):modal('<h2>廃墟の闘技場</h2><p>青い台座があなたです。鉄鎧の騎士団長を倒せば勝利し、残った槍兵は撤退します。駒を押すと詳しい情報を確認できます。毎ターン10 TU。移動は経路1mごとに1 TU。通常攻撃などでEXを獲得します。</p><h3>行き先を決めて移動</h3><p>「移動」で地面を選び、経路と消費を確認して実行。移動中はキャラクターを中心に範囲が表示されます。カーソルの円が水色なら移動可能、赤なら移動不可です。近くへは歩き、遠くへは走ります。移動にはMPを使いません。「取消」またはEscで移動をやめられます。</p><p>低い物の向こう側を選べばジャンプ、岩・石柱・箱を選べば空いている手で縁に登ります。登る費用は接近に加えて1 TUです。転倒中は起き上がりに1 TUを加算。足元だけを選ぶとその場で立ちます。</p><h3>装備・攻撃・コンボ</h3><p>手の装備欄で道具を拾い、収納や持ち替え、敵への接近ができます。金色の印が拾える道具です。</p><p>「攻撃」で武器の通常攻撃を構え、赤い輪の対象を選んで実行。攻撃に使う部位か武器の基礎値に身体補正と熟練を加え、状況倍率を掛けて防御を引きます。2 m直進で助走、岩や柱に登って飛び降り、背後や転倒中を狙うと有利です。盾は軽減＋2。負傷と拘束は次の自ターン終了で解除されます。</p><p>コンボは各手ごとに再判定。自由行動では端末内の辞書で言葉を既存動作に変換します。「杖で足払い → 踏みつけ」のように入力してください。</p><h3>視点の操作</h3><p>マウスは左ドラッグで平行移動、右ドラッグで回転・角度変更。左クリックで選択、ホイールで拡大縮小。タッチは1本指で回転、2本指で拡大・移動。駒で隠れた場所は「真上」で確認できます。</p><h3>距離と移動</h3><p>1マス1m。水色は移動できるマス、金色は登れる足場です。移動を選んで地面をタップすると金色の線で経路を表示します。障害物を回り込む距離も含め、範囲内なら「実行」で移動。斜めは約1.41m。手番中の総移動距離を切り上げ、増えた分だけTUを支払います。距離は中心間で測ります。</p><h3>最初の一手</h3><p>「物体操作」→ 初期視点で自分の右奥の鉄箱 → 自分と団長を結ぶ直線上の空きマス →「実行」。ターンを終了すると、突進を防いで技を閃けます。</p><h3>行動と予告</h3><p>通常攻撃中は自分を囲む赤いマスが射程です。敵の頭上には ➜ 接近、» 突進、槍・剣は近接攻撃、! 大斬撃、× 転倒、Ⅱ 停止を表示。敵を押すと射程と詳細を確認できます。突進は行動開始時のあなたの位置を狙い、直進します。柱や箱に誘導すると激突して転倒。大斬撃は赤いマスに固定され、押し出すと中断できます。団長、槍兵1〜3の順で行動し、突進は敵同士でも衝突します。技を選ぶと射程内の敵を自動選択します。駒を押して対象を切り替えられます。離れた地点をタップすると距離を確認できます。</p><h3>行動を選ぶ</h3><p>「防御」は自分が対象です。持ち替えは「所持品 → 装備」から選べます。「技」には医術・打撃術・閃き・領域技と覚えた技が並びます。自由行動の「詳細攻撃」で武器や部位、動作を選べます。言葉での指定やコンボも使えます。同じ見出しを押すと詳細が閉じます。</p><h3>技を発見する</h3><p>「閃き」で条件や進み具合を確認できます。</p><p>重力で岩を落とす、水たまりに入った敵に雷撃を当てる、2回防御に成功するなどで新しい技を閃きます。使用で熟練し、勝利後に1つだけ持ち越せます。</p><p>ほかのキャラ構成では鉄箱を持てない場合もあります。キャラ作成では能力値を下げてから他の項目に振り分けます。保存先はこのブラウザです。</p><button data-close class="gold" style="width:100%">戦闘に戻る</button>');
 $('again').onclick=()=>{if(s.over)return finish();modal('<h2>今の戦闘をやり直す？</h2><p>この戦闘で閃いた未保存の技は失われます。</p><div class="two"><button data-close>戻る</button><button id="restart" class="gold">再戦する</button></div>');$('restart').onclick=()=>{$('sheet').close();reset()}};
 $('ok').onclick=perform;$('end').onclick=endTurn;
-$('gear').onclick=armory;$('clearPlan').onclick=()=>choose('idle');
+$('gear').onclick=()=>armory();$('clearPlan').onclick=()=>choose('idle');
 const medRows=[["CARRY","緊急搬送",1,2,"なし","自分と対象が入れる位置まで最大2m一緒に移動。攻撃予告の範囲外へ救出するとEX＋1。","両手","医術Lv.1以上 ＋ 負傷者を安全な位置まで移動"],["WAKE","意識を戻す",2,1,"なし","気絶を解除。伏せたまま意識を取り戻す。HPは変化しない。","声・手","医術Lv.2以上 ＋ 気絶した対象を診察"],["REVIVE","蘇生する",5,3,"救命具1個 または キット3","HP1で復帰。本人の次手番開始まで攻撃不可。直後の応急処置で回復量2倍。","両手・救命具かキット","医術Lv.5以上 ＋ EX10を維持し、瀕死（HP25%以下）から本格治療でHP50%以上に戻す"],["HEAL","傷を手当てする",1,2,"包帯1個 または キット1","HPを8＋DEX回復し、負傷による継続ダメージを解除。負傷そのものは残る。","片手・包帯かキット","医術Lv.1以上 ＋ 診察後に応急処置を成功"],["SPLINT","負傷を固定する",2,1,"添え木1組 または キット1","選んだ1部位の負傷による身体補正低下を3T抑える。使用不能は解除しない。","片手・添え木かキット","医術Lv.2以上 ＋ 負傷した部位を診察"],["EXAM","診察",0,1,"なし","負傷部位、継続ダメージ、行動制限を確認。次の応急処置を強化する。","目・手","初期"],["FIRST_AID","応急処置",1,2,"キット1","HP＋10。診察済なら15。次の本格治療が2TU短縮。","片手・キット","医術Lv.1以上で初期習得"],["TRIAGE","重症度判定",1,1,"なし","周囲のHP割合、気絶、戦闘不能からの経過Tを一覧表示。診察済は付かない。","目","医術Lv.1以上 ＋ 異なる2体を診察"],["DEEP_EXAM","精密診断",3,2,"なし","負傷の原因を特定。次の本格治療のキット消費を2から1にする。","片手・キット","医術Lv.3以上 ＋ 診察から異なる処置を2種類成功"],["TREAT","本格治療",3,5,"キット2（精密診断済は1）","HPを24＋INT回復し、負傷1件とその制限を解除。応急済なら3TU、精密診断済ならキット1。併用可。","両手・キット","医術Lv.3以上 ＋ 診察済の対象をHP25%以下から回復"],["BANDAGE","即席包帯",0,3,"布1枚","布を代用して継続ダメージ1件を止める。HPは回復しない。","片手・布","初期"],["BRACE","即席副木",1,3,"短い棒1本＋布1枚","2Tだけ歩行可能にする。走行と跳躍の制限は残る。","両手・棒・布","医術Lv.1以上 ＋ 脚の負傷を診察し棒を利用"],["SELF","片手処置",2,1,"キット1","もう一方の手の装備を保ったまま自分のHPを8回復。","空いた片手・キット","医術Lv.2以上 ＋ 片手に装備を持ったまま自分を手当て"],["PAIN","鎮痛処置",2,1,"キット1","選んだ部位の負傷による追加TUを2T抑え、機能回復処置を短縮。","片手・キット","医術Lv.2以上 ＋ 負傷を固定することに成功"],["RESTORE","機能回復処置",4,4,"キット2","腕の装備操作や脚の移動など、選んだ部位の負傷による動作制限を解除。鎮痛中なら2TU。","片手・キット","医術Lv.4以上 ＋ 同一部位に固定と鎮痛を実施"],["DETOX","解毒処置",3,3,"キット2 または 解毒剤1個","毒を1種類解除。診察済なら同じ毒に次の手番まで耐性を付ける。","片手・キットか解毒剤","医術Lv.3以上 ＋ 毒状態の対象を診察"],["PREP","救急器具の展開",2,1,"なし","その場で行う次のキット処置1回を2TU短縮。移動すると解除。","片手・キット","医術Lv.2以上 ＋ 同手番にキットを2回使用"],["RAPID","緊急処置",4,2,"キット1＋EX3","残りTUで割り込み、被弾後のHPを15回復。HP0には使えない。","片手・キット","医術Lv.4以上 ＋ HP25%以下の対象に片手処置または応急処置を成功"],["STABILIZE","容体安定化",3,2,"キット1","蘇生可能な期限を1Tだけ延長。戦闘不能のまま搬送や準備の時間を作る。","片手・キット","医術Lv.3以上 ＋ 緊急搬送で攻撃予告から救出"],["RESCUE","救命連携",5,5,"キット3＋EX10","蘇生と治療を一度に行い最大HPの30%で復帰。「蘇生する」と回数を共有。","両手・キット","医術Lv.5以上 ＋ 消費直前EX10で緊急処置を行いHP25%超まで回復"],["SAFEGUARD","救命準備",5,3,"キット2＋EX8","次の自手番開始までに致命打を受けたとき、1回だけHP1で踏みとどまる。事前に消費し未発動でも返却なし。","両手・キット","医術Lv.5以上 ＋ EX10維持で自分のHP25%以下から50%以上に回復"],["WEAK","弱点診断",2,2,"なし","動きの癖を見抜き、次に対象へ命中する物理攻撃の初段威力を1.2倍にする。","目","医術Lv.2以上 ＋ 生体を診察後に打撃を命中"],["READ","予備動作の読解",3,1,"なし","姿勢から攻撃の起こりを読む。その予告への回避反応を1TU短縮。","目","医術Lv.3以上 ＋ 弱点診断した相手の攻撃を回避"],["INTERRUPT","動作阻害",4,2,"EX3","小打撃を与え、相手の次の攻撃の消費TUを2増やす。弱点判明を消費。","片手","医術Lv.4以上 ＋ 予告中の相手に弱点診断から近接攻撃を命中"],["FIELD","戦地集中治療",5,5,"キット2＋EX10","最大HPの50%を回復し、負傷を最大2件解除する。戦闘不能者には使用不可。","両手・キット","医術Lv.5以上 ＋ EX10維持で精密診断済と応急済を併用して本格治療を成功"]],itemRows=[["簡易医療キット","残量型","初期装備候補。選んだ処置に必要な分だけ物資を消費。",5,1,"IT_MED_BASIC"],["高級医療キット","残量型","物資の容量が大きい。習得条件や治療効果は簡易型と同じ。",10,2,"IT_MED_ADV"],["矢筒","残量型","射撃時に矢を1本取り出す。綱矢には別途縄が必要。",15,3,"IT_QUIVER"],["弾薬ポーチ","残量型","弾薬を銃に移す。発砲時は装填済みの弾だけを消費。",10,2,"IT_POUCH"],["工具箱","残量型","工作材料を収納。工具だけを使う作業は残量不要。",5,1,"IT_TOOLBOX"],["調合キット","残量型","調合材料を収納。容器や器具の利用では減らない。",8,2,"IT_MIX"],["医療物資","消滅型","1単位で対応キットの残量を1補充。",0,0,"IT_SUP_MED"],["工作材料","消滅型","1単位で工具箱の残量を1補充。",0,0,"IT_SUP_WORK"],["調合材料","消滅型","1単位で調合キットの残量を1補充。",0,0,"IT_SUP_MIX"],["包帯","消滅型","負傷の継続ダメージ解除とHP回復に使う。",0,0,"IT_BANDAGE"],["添え木","消滅型","負傷による身体補正の低下を3T抑える。",0,0,"IT_SPLINT"],["救命具","消滅型","蘇生可能な対象をHP1で復帰させる。",0,0,"IT_RESCUE"],["解毒剤","消滅型","毒を1種類解除する。",0,0,"IT_ANTIDOTE"],["布","消滅型","即席包帯に1枚。即席副木には短い棒も必要。",0,0,"IT_CLOTH"],["棒","消滅型","布1枚と組み合わせて脚の補助や添え木に使う。",0,0,"IT_STICK"],["回復薬","消滅型","飲んだ対象のHPを回復。回復量は個別設定。",0,0,"IT_POTION"],["温食","消滅型","食事として1つ渡す。",0,0,"IT_MEAL"],["食材","消滅型","調理して温食に変える。",0,0,"IT_FOOD"],["巻物","消滅型","記載された効果を1回発動。",0,0,"IT_SCROLL"],["弾薬","消滅型","ポーチへの補充または対応銃への装填に使用。",0,0,"IT_ROUND"],["発光弾","消滅型","信号用に1個消費する。",0,0,"IT_FLARE"],["充填瓶","消滅型","割って中身を着弾地点へ広げる。",0,0,"IT_FILLED"],["水","消滅型","洗浄や消火に1回分を使う。",0,0,"IT_WATER"],["砂","消滅型","消火や滑り止めに使う。",0,0,"IT_SAND"],["灰","消滅型","滑り止めに使う。樹脂と混ぜて接着剤を作る。",0,0,"IT_ASH"],["修理部品","消滅型","修理対象に合う部品を1個組み込む。",0,0,"IT_PART"],["枝","消滅型","油布1枚と合わせて松明を作る。",0,0,"IT_BRANCH"],["油布","消滅型","枝1本に巻き付ける。",0,0,"IT_RAG"],["木材","消滅型","木材2と縄1で筏を組む。",0,0,"IT_WOOD"],["透明片","消滅型","磨いてレンズに加工。",0,0,"IT_GLASS"],["樹脂","消滅型","灰と合わせて接着剤を作る。",0,0,"IT_RESIN"],["針金","消滅型","曲げて別の形に加工する。",0,0,"IT_WIRE"],["金属片","消滅型","補強板の素材。",0,0,"IT_METAL"],["空袋","消滅型","紐1本と合わせて浮き袋に加工。",0,0,"IT_BAG"],["紐","消滅型","空袋を結んで浮き袋にする。",0,0,"IT_STRING"],["顔料","消滅型","地形や物体に目印を付ける。",0,0,"IT_DYE"],["接着剤","消滅型","罠の設置に使う。",0,0,"IT_GLUE"],["矢","回収型","矢筒か手持ちから1本を射出。",0,0,"IT_ARROW"],["小石","回収型","投げて攻撃や陽動に使う。",0,0,"IT_PEBBLE"],["短剣","回収型","投げたときだけ装備から外して戦場へ移す。",0,0,"IT_DAGGER"],["縄","回収型","綱矢や筏に使い、対象へ接続する。",0,0,"IT_ROPE"],["網","回収型","広げて投げる。",0,0,"IT_NET"],["片手剣","非消耗型","装備して斬る。",0,0,"IT_SWORD"],["鉄の杖","非消耗型","振る、突くなど動作を選択。",0,0,"IT_STAFF"],["盾","非消耗型","防御・盾打ちに利用。",0,0,"IT_SHIELD"],["工具一式","非消耗型","繰り返し使用可能な工具。",0,0,"IT_TOOLS"],["弓","非消耗型","弓本体を保持したまま矢を放つ。",0,0,"IT_BOW"],["射撃武器","非消耗型","発砲には装填弾が必要。",0,0,"IT_GUN"],["鍵","非消耗型","対応する錠を開く。",0,0,"IT_KEY"]];
 // Field loadout and encounters. DB rows are versioned snapshots, never remote code.
 const packs=itemRows.slice(0,6), medLevel=()=>build.skills.医術;
@@ -2993,7 +3025,7 @@ function fieldStart(){
 }
 function fieldStatus(){
  const f=s.field;
- set('packBtn',(f.pack?f.pack[0]+' '+f.stock+'/'+f.pack[3]:'所持品')+' ›');
+ set('packBtn','アイテム'+(f.pack?'　'+f.pack[0]+' '+f.stock+'/'+f.pack[3]:'')+' ›');
  set('medBtn','医術 Lv.'+medLevel());set('extraBtn','打撃術');
  for(const id of ['medBtn','extraBtn','packBtn'])$(id).disabled=s.over;
 }
