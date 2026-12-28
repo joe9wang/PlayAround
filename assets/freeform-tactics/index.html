@@ -697,7 +697,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.21</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.22</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -1179,7 +1179,41 @@ function armory(){
   $('tasks').append(b)
  }
 }
-function walk(path){
+// Keep combat coordinates authoritative while the standees follow their routes.
+const motions=new Map();
+function glide(unit,path,top=null,fast=false){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const legs=[];
+ let duration=0;
+ for(let j=1;j<path.length;j++){
+  const a=path[j-1],b=path[j],d=dist(a,b);
+  if(d<EPS)continue;
+  const jump=unit===s&&d>1.5;
+  const ms=jump?340:d*(fast?94:148);
+  legs.push({a,b,start:duration,ms,jump,h0:j===1&&unit===s?elevation(s.top):0,h1:j===path.length-1?elevation(top):0});
+  duration+=ms
+ }
+ if(!duration)return;
+ motions.set(unit,{legs,duration,start:performance.now()});
+ $('battle').inert=true;
+ repaint()
+}
+function poses(){
+ const now=performance.now(),out=new Map();
+ for(const [unit,m] of motions){
+  const elapsed=(now-m.start)*Math.max(1,m.duration/880);
+  const leg=m.legs.find(l=>elapsed<l.start+l.ms);
+  if(!leg){motions.delete(unit);continue}
+  const {a,b,start,ms,h0,h1,jump}=leg,t=(elapsed-start)/ms;
+  const lift=h0*(1-t)+h1*t+(jump?5.2*t*(1-t):.075*Math.sin(Math.PI*t));
+  out.set(unit.p,{p:lerp(a,b,t),lift})
+ }
+ if(motions.size)repaint();
+ else if($('battle').inert)$('battle').inert=false;
+ return out
+}
+function walk(path,fast=false){
+ glide(s,path,null,fast);
  if(path.length>1)turnToward(s,path.at(-1),path.at(-2));
  s.p=path.at(-1);s.top=null;
  const start=path[0],end=s.p;
@@ -1389,6 +1423,7 @@ function markUnit(unit){
  repaint()
 }
 function reset(){
+ motions.clear();$('battle').inert=false;
  $('flash').className='';
  s={walked:0,turn:1,p:[-.5,3],enemies:squad(),focus:null,hp:maxHP(),ep:maxEP(),ap:10,guard:false,
  water:[[2,-.5,1.1],[-6.2,1.55,1.24],[5.9,-4.85,.93],[7.1,-4.1,.74]],oil:[],ice:[],
@@ -1444,13 +1479,13 @@ function learn(name){
  set('flash','✦ 閃き　'+name);$('flash').className='';void $('flash').offsetWidth;$('flash').className='show'
 }
 function wet(u){return !!u&&(u.wet>0||covers(s.water,u.p))}
-function travel(u,path){
+function travel(u,path,route){
  const disks=obstacles(u.p);
  for(const ice of s.ice)disks.push({p:ice,r:ice[2]});
  for(let j=1;j<path.length;j++){
   const a=u.p,{end,hit:obstacle}=sweep(a,path[j],disks);
   if(s.water.some(d=>contact(a,end,d,d[2])!==Infinity))u.wet=2;
-  u.p=settle(a,end,disks);
+  u.p=settle(a,end,disks);route?.push(u.p);
   if(s.ice.includes(obstacle)){
    s.ice.splice(s.ice.indexOf(obstacle),1);u.stun=true;log(u.name+' が氷で転倒！');return obstacle
   }
@@ -1467,7 +1502,8 @@ function actEnemy(u){
  if(u.slow){u.slow=0;log(u.name+' の行動を阻害！');return}if(u.stun||kind==='転倒'){u.stun=false;log(u.name+' が体勢を立て直した。');return}
  if(kind==='接近'||kind==='突進'){
   if(s.held?.u===u){log(u.name+' は拘束中で移動できない。');return}
-  const obstacle=travel(u,path);
+  const route=[u.p],obstacle=travel(u,path,route);
+  glide(u,route,null,kind==='突進');
   if(u.stun)return;
   if(kind==='接近')log(u.name+(path.length>1?' が接近した。':' は進路を塞がれた。'));
   else if(obstacle===s.p)hurt(dmg,u);
@@ -1643,8 +1679,8 @@ function movementPlan(i){
   s.down=false;s.walked+=r.length;
   if(r.id==='stand')return;
   if(r.path.length>1)turnToward(s,r.path.at(-1),r.path.at(-2));
-  if(r.id==='jump'||r.top){s.runup=false;s.p=r.path.at(-1);s.top=r.top}
-  else walk(r.path)
+  if(r.id==='jump'||r.top){glide(s,r.path,r.top);s.runup=false;s.p=r.path.at(-1);s.top=r.top}
+  else walk(r.path,r.id==='run')
  }}
 }
 
@@ -2057,7 +2093,8 @@ function paint(allowed){
   return [h*ca+z*sa,-h*sa+z*ca]
  };
  toScreen=p=>P(...p);
- const order=[...s.items.map(o=>o.i),...positions(),s.p].sort((a,b)=>depth(a)-depth(b));
+ const movingPoses=poses(),visual=p=>movingPoses.get(p)?.p||p;
+ const order=[...s.items.map(o=>o.i),...positions(),s.p].sort((a,b)=>depth(visual(a))-depth(visual(b)));
  const disc=(p,r,fill,line,w=1)=>plane(ring(p[0],p[1],r,72),0,fill,line,w);
  const line=(ps,color,w)=>shape(project(ps),null,color,w,false);
  g.save();shape(project(rim(0)),null);g.clip();
@@ -2198,11 +2235,12 @@ function paint(allowed){
  }
  function standee(i,u){
   const j=u?1:0,infantry=!!u?.id;
-  const [a,b]=i,color=infantry?'#ffb86d':j?'#ff7963':'#65efff',base=j?[236,81,55]:[38,185,223];
-  const [cx,cy,m]=P(a,b,!u&&s.top?elevation(s.top)+.15:.15),img=infantry&&spearman.naturalWidth?spearman:portraits[j];
-  const lift=u?0:elevation(s.top);
+  const [a,b]=visual(i),color=infantry?'#ffb86d':j?'#ff7963':'#65efff',base=j?[236,81,55]:[38,185,223];
+  const lift=movingPoses.get(i)?.lift??(u?0:elevation(s.top));
+  const [cx,cy,m]=P(a,b,lift+.15),img=infantry&&spearman.naturalWidth?spearman:portraits[j];
+
   const marked=s.marker===(u?u.id:'self');
-  if(marked)baseMarker(i,u||s,lift,color,base);
+  if(marked)baseMarker(visual(i),u||s,lift,color,base);
 
 
   const barW=Math.round(clamp(m*1.15,24,68)),barH=m<36?6:8;
@@ -2211,11 +2249,11 @@ function paint(allowed){
   const lx=cx-width/2,ty=cy-height*.97;
   if(img){
    g.save();g.shadowColor='#0b1324ab';g.shadowOffsetY=dpr*2;g.shadowBlur=3*dpr;
-   if(j&&(img===originals[j]||infantry&&cx<toScreen(s.p)[0])){g.translate(cx*2,0);g.scale(-1,1)}
+   if(j&&(img===originals[j]||infantry&&cx<toScreen(visual(s.p))[0])){g.translate(cx*2,0);g.scale(-1,1)}
    g.imageSmoothingQuality="high";g.drawImage(img,lx,ty,width,height);g.restore();
    faceHits.push({i,lx,ty,width,height})
   }else {g.fillStyle='#fff';g.textAlign='center';g.font='bold '+m*.5+'px sans-serif';g.fillText(j?'敵':'自',cx,cy)}
-  if(marked)arrowMarker(i,u||s,lift);
+  if(marked)arrowMarker(visual(i),u||s,lift);
   if(cy>0&&ty<H&&lx<W&&lx+width>0){
    hpBars.push({x:clamp(Math.round(cx-barW/2),2,W-barW-2),y:Math.max(2,Math.floor(ty)-barH-3),
     w:barW,h:barH,color,id:u?.id,value:u?u.hp/u.max:s.hp/maxHP()})
