@@ -729,7 +729,7 @@ body:has(.config[open]){overflow:hidden}
 <div id="bar" aria-label="視点の操作"><button id="leftCam" aria-label="左に回転">↶</button><button id="rightCam" aria-label="右に回転">↷</button><button id="out" aria-label="縮小">−</button><button id="in" aria-label="拡大">＋</button><button class="textbtn" id="topCam">真上</button><button class="textbtn" id="panCam" aria-pressed="false">平行移動</button><button class="textbtn" id="homeCam">視点リセット</button><span>左ドラッグで移動・右ドラッグで回転</span></div><div id="info"></div>
 </section>
 <section class="panel">
-<div id="inspectPanel" role="status" aria-live="polite" aria-atomic="true">
+<div id="inspectPanel" hidden role="status" aria-live="polite" aria-atomic="true">
  <div id="inspectIcon" aria-hidden="true"><span id="foeImage"></span><img id="lancerThumb" alt=""><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path id="propGlyph"/></svg></div>
  <div id="inspectData"><div id="inspectHeading"><b id="inspectName"></b><span id="inspectWhere"></span></div>
  <div id="inspectValue"></div><div id="inspectTrack"><i></i></div></div>
@@ -762,7 +762,7 @@ body:has(.config[open]){overflow:hidden}
 <details><summary>デバッグ・判定履歴</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="debug"></pre></details>
 <details><summary>立ち絵を変更</summary><div id="images"><label>自分を選択<input id="playerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label>団長を選択<input id="enemyFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="restoreArt">元に戻す</button></div><small>戦闘中の変更は一時的です。自分の画像を保存するにはキャラ作成で選んでください。</small></details><button id="again">最初から再戦</button>
 </section></main>
-<footer>BatriTable　/　Freeform Tactics　v0.25</footer>
+<footer>BatriTable　/　Freeform Tactics　v0.26</footer>
 <dialog id="sheet"></dialog>
 <script>
 'use strict';
@@ -2049,7 +2049,7 @@ function renderSelection(){
  const self=s.marker==='self',u=self?s:s.enemies[s.marker];
  const o=s.items.includes(s.inspected)||s.field.drops.includes(s.inspected)?s.inspected:null;
  const p=u?.p||o?.i||o?.p;
- let kind='idle',name='戦場を調べる',value='目標　'+boss().name+'を倒す',detail='キャラや物体を選ぶと、ここに詳細を表示します。',ratio=null,glyph='idle';
+ let kind='idle',name='',value='',detail='',ratio=null,glyph='idle';
  if(self){
   kind='self';name=build.name;ratio=s.hp/maxHP();
   icon.style.setProperty('--portrait',$('myImage').style.getPropertyValue('--portrait'));
@@ -2068,7 +2068,7 @@ function renderSelection(){
  }else if(o){
   kind='prop';glyph='item';name=o.type;value='落とし物';detail='1.5m以内で「所持品」から回収できます。'
  }
- if(kind==='idle'&&s.over){name='戦闘終了';value=boss().hp?'敗北':'目標撃破';detail='第'+s.field.round+'戦'}
+ panel.hidden=kind==='idle';
  panel.dataset.kind=kind;
  $('propGlyph').setAttribute('d',fieldGlyphs[glyph]||fieldGlyphs.item);
  set('inspectName',name);set('inspectValue',value);set('inspectDetail',detail);
